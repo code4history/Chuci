@@ -23,10 +23,12 @@ Chuci は MIT License のオープンソースソフトウェアです。
 ## 主な特徴
 
 - フレームワーク非依存: 純粋な Web Components・任意のフレームワークやバニラ JS で動作
-- Swiper.js ベースのタッチ対応カルーセル
+- 自前実装のタッチ対応カルーセル（ループ・自動送り・キーボード・ポインター操作）
 - 複数メディアタイプ: 画像・パノラマ・動画・YouTube・3Dモデル・Gaussian スプラット
-- ゼロ依存関係: すべての依存関係がバンドル済み（Lit 依存なし）
-- 軽量・tree-shaking サポート・完全な TypeScript 型定義
+- 統一した全画面ビューア（画像・動画の自前表示、three.js による描画、Gaussian には Spark を使用）
+- 元メディアから自動生成し、IndexedDB に保存するサムネイル
+- three.js と Spark を同梱（フレームワークや Lit のランタイムは不要）
+- 完全な TypeScript 型定義
 
 <!-- SECTION 5: Quick Start -->
 ## クイックスタート
@@ -120,15 +122,31 @@ pnpm test
 
 > ランタイム要件（特定のリリースに紐づく値）。
 
-- Node.js: `20` 以上
-- pnpm: 12 系（推奨・CI も 12 系に固定している）
-- ブラウザ: Web Components をサポートするモダンブラウザ
-  - Chrome / Edge 79+
-  - Firefox 63+
-  - Safari 12.1+
+- 開発時: Node.js `20` 以上と pnpm 12 系（推奨・CI も 12 系に固定している）。
+- 全コンポーネント: Web Components（Custom Elements・Shadow DOM）をサポートするブラウザ。
+- パノラマ・3D モデル・Gaussian の表示とサムネイル生成: WebGL 2。
+- 画像・動画のサムネイル生成: `OffscreenCanvas`。画像では `createImageBitmap` も使用。
+- YouTube のサムネイル取得: `fetch`。`OffscreenCanvas`・WebGL は不要。
+- サムネイルの永続キャッシュ: IndexedDB。利用できない場合も、閲覧とメモリ内サムネイルは動作。
 
-<!-- SECTION 7: Peer Dependencies -->
-<!-- Chuci は依存関係ゼロ（すべてバンドル済み）のため、本節は省略します。 -->
+<!-- SECTION 7: Dependencies -->
+## Content Security Policy
+
+ホストページに CSP を設定する場合は、使う機能に応じて次の許可を追加してください。
+
+- Gaussian（Spark）には `script-src` の `'wasm-unsafe-eval'` と `worker-src` の `blob:` が必要です。Blob の Worker 作成時に例外が起きると、Spark は `data:` の Worker を試します。このフォールバックを使う場合は `worker-src` に `data:` も許可してください。
+- サムネイルの自動生成では、`img-src` の `blob:` を生成した画像に、`data:` を種類のアイコンに使います。パノラマやモデルのテクスチャを読み込む際にも Blob 画像を使います。動画サムネイルの生成には `media-src` の `blob:` が必要です。 カルーセルの前後ボタンも `img-src` の `data:` を使います。
+- YouTube の再生には `frame-src https://www.youtube.com https://www.youtube-nocookie.com` が必要です。YouTube の公開サムネイルを取得するため `connect-src` に、画像として直接表示するフォールバックのため `img-src` に `https://i.ytimg.com` を許可してください。
+- パッケージと遅延読み込みチャンクの配信元は `script-src`、fetch するメディアの配信元は `connect-src` に許可してください。直接表示する画像・動画の配信元はそれぞれ `img-src`・`media-src` に許可してください。`blob:` や `data:` のメディアを指定する場合も、実際に使うスキームを許可してください。
+- コンポーネントは Shadow DOM にインラインの `<style>` を挿入します。`style-src-elem`（指定しない場合は `style-src`）で、配布物中のスタイル本文に対応するハッシュを指定するなどして、このスタイルを許可してください。
+
+## 同梱する依存ライブラリ
+
+Chuci はカルーセルとビューアを自前で実装し、three.js と Spark を同梱します。
+Swiper.js・viewer.js・gsplat・A-Frame は使用しません。ESM ビルドでは Spark が
+別チャンクとなり、Gaussian の表示またはサムネイル生成で必要になったときに
+読み込まれるため、配布時は `dist/` 内のすべてのファイルを一緒に配置してください。
+UMD・CDN ビルドでは別チャンクを読み込まず、Spark を内包しています。
 
 <!-- SECTION 8: Ecosystem / Related Repositories -->
 ## エコシステム
@@ -190,6 +208,17 @@ THE SOFTWARE.
 <!-- Chuci には Contributors / Sponsors 節はありません。 -->
 
 ---
+
+## 1.x から 2.0 への移行
+
+2.0 は破壊的変更を含みます。変更の一覧は [CHANGELOG](CHANGELOG.md)、手順とコード例は [`docs/api/chuci.ja.md` の「2.0 への移行」](docs/api/chuci.ja.md#20-への移行) にあります。
+
+- `cc-swiper`・`cc-swiper-slide` を HTML に書くだけの使い方は、マークアップを変えずに動きます。配布物は `dist/` の全ファイルを一緒に配置してください（ESM ビルドは Spark を別チャンクで読み込みます）。
+- メディア別の `cc-viewer-*` 要素は削除しました。`cc-viewer` に置き換えてください。
+- JavaScript から `cc-viewer.open(url, type, attributes)`・`setSwiper`・`setCurrentSlideIndex`・`cc-swiper.slider`・`slidechange` を使っている場合は、`open(items, index, { loop })`・`openViewer(index)`・`cc-swiper-index-change`・`cc-viewer-index-change` に書き換えてください。
+- `youtube` 種別は YouTube の動画だけを表示します。YouTube 以外のページを指定していたスライドはエラー表示になります。
+- Gaussian の `camera-position`・`camera-target`、3D モデルの `show-texture`・`fit-to-container` が実際に効くようになりました。効いていなかった属性を書いているデータは見え方を確かめてください。
+- CSP を設定しているページは、上の「Content Security Policy」の許可を追加してください。
 
 ## Quyuan からの移行
 

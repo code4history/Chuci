@@ -26,10 +26,12 @@ Chuci is open-source under the MIT License.
 ## Key Features
 
 - Framework-agnostic: pure Web Components, works with any framework or vanilla JS
-- Touch-enabled carousel built on Swiper.js
+- Self-contained, touch-enabled carousel with looping, autoplay, keyboard, and pointer controls
 - Multiple media types: images, panoramas, videos, YouTube, 3D models, Gaussian splats
-- Zero dependencies: all dependencies bundled (no Lit dependency)
-- Lightweight with tree-shaking support and full TypeScript definitions
+- Consistent fullscreen viewing with native image/video handling, three.js rendering, and Spark for Gaussian splats
+- Automatic thumbnails generated from the original media and cached in IndexedDB
+- Bundled three.js and Spark dependencies, with no framework or Lit runtime required
+- Full TypeScript definitions
 
 <!-- SECTION 5: Quick Start -->
 ## Quick Start
@@ -123,15 +125,31 @@ pnpm test
 
 > Runtime requirements (release-dependent).
 
-- Node.js: `20` or higher
-- pnpm: 12.x (recommended; CI is pinned to 12.x)
-- Browser: any modern browser supporting Web Components
-  - Chrome / Edge 79+
-  - Firefox 63+
-  - Safari 12.1+
+- Development: Node.js `20` or higher and pnpm 12.x (recommended; CI is pinned to 12.x).
+- All components: a browser with Web Components support (Custom Elements and Shadow DOM).
+- Panorama, 3D model, and Gaussian viewing/thumbnails: WebGL 2.
+- Image and video thumbnail generation: `OffscreenCanvas`; image generation also uses `createImageBitmap`.
+- YouTube thumbnail retrieval: `fetch`; neither `OffscreenCanvas` nor WebGL is required.
+- Persistent thumbnail caching: IndexedDB. If unavailable, browsing and in-memory thumbnails still work.
 
-<!-- SECTION 7: Peer Dependencies -->
-<!-- Chuci has zero dependencies (all bundled). This section is omitted. -->
+<!-- SECTION 7: Dependencies -->
+## Content Security Policy
+
+If the host page sets a CSP, add the source expressions needed by the features you use.
+
+- Gaussian (Spark) uses `'wasm-unsafe-eval'` in `script-src` and `blob:` in `worker-src`. If creating the Blob worker throws, Spark tries a `data:` worker. Allow `data:` in `worker-src` only if you need that fallback.
+- Automatic thumbnails use `blob:` for generated images and `data:` for media-type icons in `img-src`. The panorama and model texture decoders also use Blob images. Video thumbnail generation uses `blob:` in `media-src`. The carousel also uses `data:` image masks for its navigation arrows.
+- YouTube playback uses `frame-src https://www.youtube.com https://www.youtube-nocookie.com`. For YouTube thumbnails, allow `https://i.ytimg.com` in `connect-src` for the fetch and in `img-src` for the direct-image fallback.
+- Allow the origins that serve the package and its lazy-loaded chunks in `script-src`, fetched media in `connect-src`, and directly loaded images and video in `img-src` and `media-src` respectively. Use the actual source scheme for any `blob:` or `data:` media you supply.
+- The components insert inline `<style>` blocks in their shadow roots. Permit those blocks in `style-src-elem` (or `style-src` if it governs style elements), for example by allowing hashes that match the bundled style text.
+
+## Bundled dependencies
+
+Chuci implements the carousel and viewers itself and bundles three.js and Spark.
+It does not use Swiper.js, viewer.js, gsplat, or A-Frame. In the ESM build, Spark
+is in a separate chunk that is loaded only when Gaussian rendering or thumbnail
+generation needs it; keep all files from `dist/` together when deploying. The
+UMD/CDN build contains Spark rather than loading a separate chunk.
 
 <!-- SECTION 8: Ecosystem / Related Repositories -->
 ## Ecosystem
@@ -193,6 +211,17 @@ THE SOFTWARE.
 <!-- Chuci has no Contributors / Sponsors section. -->
 
 ---
+
+## Upgrading from 1.x to 2.0
+
+2.0 contains breaking changes. The full list is in the [CHANGELOG](CHANGELOG.md); step-by-step instructions with code are in ["Migrating to 2.0" in `docs/api/chuci.md`](docs/api/chuci.md#migrating-to-20).
+
+- Pages that only write `cc-swiper` / `cc-swiper-slide` in HTML keep working without markup changes. Deploy all files in `dist/` together (the ESM build loads Spark from a separate chunk).
+- The media-specific `cc-viewer-*` elements were removed. Use `cc-viewer` instead.
+- If your JavaScript uses `cc-viewer.open(url, type, attributes)`, `setSwiper`, `setCurrentSlideIndex`, `cc-swiper.slider`, or `slidechange`, switch to `open(items, index, { loop })`, `openViewer(index)`, `cc-swiper-index-change`, and `cc-viewer-index-change`.
+- The `youtube` type displays YouTube videos only. Slides that pointed it at other pages now show an error.
+- Gaussian `camera-position` / `camera-target` and 3D model `show-texture` / `fit-to-container` now take effect. Check how data that carried these previously ignored attributes looks.
+- If your page sets a CSP, add the sources listed under "Content Security Policy" above.
 
 ## Migration from Quyuan
 
