@@ -124,7 +124,7 @@ pnpm test
 > Runtime requirements (release-dependent).
 
 - Node.js: `20` or higher
-- pnpm: `9.0.0` or higher (recommended)
+- pnpm: 12.x (recommended; CI is pinned to 12.x)
 - Browser: any modern browser supporting Web Components
   - Chrome / Edge 79+
   - Firefox 63+
