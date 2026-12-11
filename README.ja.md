@@ -121,7 +121,7 @@ pnpm test
 > ランタイム要件（特定のリリースに紐づく値）。
 
 - Node.js: `20` 以上
-- pnpm: `9.0.0` 以上（推奨）
+- pnpm: 12 系（推奨・CI も 12 系に固定している）
 - ブラウザ: Web Components をサポートするモダンブラウザ
   - Chrome / Edge 79+
   - Firefox 63+
