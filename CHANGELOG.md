@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+2.0.0 として公開する予定の変更です。1.x からの移行の手順は [docs/api/chuci.ja.md](docs/api/chuci.ja.md#20-への移行) を参照してください。
+
+Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuci.md](docs/api/chuci.md#migrating-to-20).
+
 ### 日本語
 
 #### 2.0 の破壊的変更
@@ -23,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - スライダーを外したときに不要なサムネイル生成を中止し、応答が止まった生成は期限後に次へ進めるよう修正。Gaussian のサムネイルの構図を出力解像度から分離した。
 - Gaussian で `camera-position`・`camera-target` を読むだけでカメラへ適用していなかった問題を修正。
 - 3D メッシュで `show-texture` が開くたびに初期値へ戻っていた問題と、`fit-to-container` が表示へ反映されなかった問題を修正。
-- 1.0.2 の「既知の問題」で告知し、次の月次で直すと約束していた不具合を修正（#28）。`cc-swiper` を「前へ」で 1 回戻したあと `cc-viewer` で画像を送ると裏の `realIndex` が 1 つずれ、閉じたときに別の画像が表示される問題で、ループ中は `slideToLoop` を使うようになり、サムネイルクリックで起きる余分な移動もなくなった。なお、この修正は Swiper 前提のもので、2.0 では Swiper を外したため修正対象だった `realIndex`・`slideToLoop` の仕組み自体がなくなる。
 
 ### English
 
@@ -41,7 +44,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removing a carousel cancels thumbnail work that nobody else is waiting for, and a stalled task gives way to the next one after its deadline. Gaussian thumbnail framing stays consistent across output resolutions.
 - Applied Gaussian `camera-position` and `camera-target` to the camera instead of merely reading them.
 - Honored 3D model `show-texture` when reopening the viewer and made `fit-to-container` affect the rendered view.
-- Fixed the bug announced under "Known issues" in 1.0.2 and promised for the next monthly release (#28). After going back once with "previous" in `cc-swiper` and then navigating in `cc-viewer`, the underlying `realIndex` drifted by one and a different image was shown on close. Loop mode now uses `slideToLoop`, and the extra move on thumbnail click is gone. This fix applied to the Swiper-based implementation; in 2.0, removing Swiper also removes the `realIndex` / `slideToLoop` mechanism that contained the bug.
+
+## [1.0.3] - 2026-12-07
+
+1.0.3-rc.1 と同じ内容の正式版です（版番号のみ変更）。変更点は 1.0.3-rc.1 までの各項を参照してください。
+
+## [1.0.3-rc.1] - 2026-11-26
+
+### 修正
+- 1.0.2 の「既知の問題」で告知し、次の月次で直すと約束していた不具合を修正（#28）。`cc-swiper` を「前へ」で 1 回戻したあと `cc-viewer` で画像を送ると裏の `realIndex` が 1 つずれ、閉じたときに別の画像が表示される問題で、ループ中は `slideToLoop` を使うようになり、サムネイルクリックで起きる余分な移動もなくなった。
+
+### Fixed
+- Fixed the bug announced under "Known issues" in 1.0.2 and promised for the next monthly release (#28). After going back once with "previous" in `cc-swiper` and then navigating in `cc-viewer`, the underlying `realIndex` drifted by one and a different image was shown on close. Loop mode now uses `slideToLoop`, and the extra move on thumbnail click is gone.
 
 ## [1.0.2] - 2026-11-02
 

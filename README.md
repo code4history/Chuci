@@ -37,7 +37,7 @@ Chuci is open-source under the MIT License.
 ## Quick Start
 
 <!-- release-pinned:start -->
-> **Current release: `1.0.2`**. This block is the only place in
+> **Current release: `1.0.3`**. This block is the only place in
 > this repository that carries a release version; everything outside it is
 > written against the 1.0 release.
 > npm: [`@c4h/chuci`](https://www.npmjs.com/package/@c4h/chuci)
@@ -79,7 +79,7 @@ npm install @c4h/chuci
 ### CDN (jsDelivr)
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@c4h/chuci@1.0.2/dist/chuci.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@c4h/chuci@1.0.3/dist/chuci.umd.js"></script>
 <script>
   // Components are available globally as Chuci
   // Use custom elements directly in HTML
@@ -125,7 +125,7 @@ pnpm test
 
 > Runtime requirements (release-dependent).
 
-- Development: Node.js `20` or higher and pnpm `9.0.0` or higher (recommended).
+- Development: Node.js `20` or higher and pnpm 12.x (recommended; CI is pinned to 12.x).
 - All components: a browser with Web Components support (Custom Elements and Shadow DOM).
 - Panorama, 3D model, and Gaussian viewing/thumbnails: WebGL 2.
 - Image and video thumbnail generation: `OffscreenCanvas`; image generation also uses `createImageBitmap`.
@@ -211,6 +211,17 @@ THE SOFTWARE.
 <!-- Chuci has no Contributors / Sponsors section. -->
 
 ---
+
+## Upgrading from 1.x to 2.0
+
+2.0 contains breaking changes. The full list is in the [CHANGELOG](CHANGELOG.md); step-by-step instructions with code are in ["Migrating to 2.0" in `docs/api/chuci.md`](docs/api/chuci.md#migrating-to-20).
+
+- Pages that only write `cc-swiper` / `cc-swiper-slide` in HTML keep working without markup changes. Deploy all files in `dist/` together (the ESM build loads Spark from a separate chunk).
+- The media-specific `cc-viewer-*` elements were removed. Use `cc-viewer` instead.
+- If your JavaScript uses `cc-viewer.open(url, type, attributes)`, `setSwiper`, `setCurrentSlideIndex`, `cc-swiper.slider`, or `slidechange`, switch to `open(items, index, { loop })`, `openViewer(index)`, `cc-swiper-index-change`, and `cc-viewer-index-change`.
+- The `youtube` type displays YouTube videos only. Slides that pointed it at other pages now show an error.
+- Gaussian `camera-position` / `camera-target` and 3D model `show-texture` / `fit-to-container` now take effect. Check how data that carried these previously ignored attributes looks.
+- If your page sets a CSP, add the sources listed under "Content Security Policy" above.
 
 ## Migration from Quyuan
 

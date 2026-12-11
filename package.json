@@ -1,6 +1,6 @@
 {
   "name": "@c4h/chuci",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "description": "Standalone multimedia carousel and viewer web components",
   "type": "module",
   "private": false,

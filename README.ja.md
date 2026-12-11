@@ -34,7 +34,7 @@ Chuci は MIT License のオープンソースソフトウェアです。
 ## クイックスタート
 
 <!-- release-pinned:start -->
-> **現在のリリース: `1.0.2`**。このブロックは本リポジトリで唯一
+> **現在のリリース: `1.0.3`**。このブロックは本リポジトリで唯一
 > リリース版数を持つ場所です。ブロックの外はすべて 1.0 正式版を前提に
 > 書かれています。
 > npm: [`@c4h/chuci`](https://www.npmjs.com/package/@c4h/chuci)
@@ -76,7 +76,7 @@ npm install @c4h/chuci
 ### CDN（jsDelivr）
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@c4h/chuci@1.0.2/dist/chuci.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@c4h/chuci@1.0.3/dist/chuci.umd.js"></script>
 <script>
   // コンポーネントはグローバルに Chuci として利用可能
   // HTML で直接カスタム要素を使用できます
@@ -122,7 +122,7 @@ pnpm test
 
 > ランタイム要件（特定のリリースに紐づく値）。
 
-- 開発時: Node.js `20` 以上と pnpm `9.0.0` 以上（推奨）。
+- 開発時: Node.js `20` 以上と pnpm 12 系（推奨・CI も 12 系に固定している）。
 - 全コンポーネント: Web Components（Custom Elements・Shadow DOM）をサポートするブラウザ。
 - パノラマ・3D モデル・Gaussian の表示とサムネイル生成: WebGL 2。
 - 画像・動画のサムネイル生成: `OffscreenCanvas`。画像では `createImageBitmap` も使用。
@@ -208,6 +208,17 @@ THE SOFTWARE.
 <!-- Chuci には Contributors / Sponsors 節はありません。 -->
 
 ---
+
+## 1.x から 2.0 への移行
+
+2.0 は破壊的変更を含みます。変更の一覧は [CHANGELOG](CHANGELOG.md)、手順とコード例は [`docs/api/chuci.ja.md` の「2.0 への移行」](docs/api/chuci.ja.md#20-への移行) にあります。
+
+- `cc-swiper`・`cc-swiper-slide` を HTML に書くだけの使い方は、マークアップを変えずに動きます。配布物は `dist/` の全ファイルを一緒に配置してください（ESM ビルドは Spark を別チャンクで読み込みます）。
+- メディア別の `cc-viewer-*` 要素は削除しました。`cc-viewer` に置き換えてください。
+- JavaScript から `cc-viewer.open(url, type, attributes)`・`setSwiper`・`setCurrentSlideIndex`・`cc-swiper.slider`・`slidechange` を使っている場合は、`open(items, index, { loop })`・`openViewer(index)`・`cc-swiper-index-change`・`cc-viewer-index-change` に書き換えてください。
+- `youtube` 種別は YouTube の動画だけを表示します。YouTube 以外のページを指定していたスライドはエラー表示になります。
+- Gaussian の `camera-position`・`camera-target`、3D モデルの `show-texture`・`fit-to-container` が実際に効くようになりました。効いていなかった属性を書いているデータは見え方を確かめてください。
+- CSP を設定しているページは、上の「Content Security Policy」の許可を追加してください。
 
 ## Quyuan からの移行
 
