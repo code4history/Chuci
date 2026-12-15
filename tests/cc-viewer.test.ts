@@ -307,8 +307,10 @@ describe("cc-viewer", () => {
     viewer.open([{ ...item, debugMode: true }, item], 0);
     await flush();
     expect(el(".debug-panel").hidden).toBe(false);
+    // 説明とデバッグ欄は上の帯の中で縦に積む（重ならない）
+    expect(el(".debug-panel").parentElement).toBe(el(".help-panel").parentElement);
     expect(el("style").textContent).toMatch(
-      /\.debug-panel\s*\{[^}]*top:\s*[^;]*;[^}]*left:[^}]*monospace/
+      /\.debug-panel\s*\{[^}]*monospace/
     );
     expect(
       [...el(".debug-panel").children].map((row) => row.textContent)
@@ -349,7 +351,7 @@ describe("cc-viewer", () => {
     expect(button.isConnected).toBe(false);
   });
 
-  test("dims only previous, next, close and help to .6 when the caption bar is hidden", async () => {
+  test("dims every viewer button, including media controls, to .6 when the caption bar is hidden", async () => {
     vi.useFakeTimers();
     const button = document.createElement("button");
     createRenderer.mockResolvedValueOnce({ ...fakeRenderer(), mediaControls: () => [button] });
@@ -362,9 +364,58 @@ describe("cc-viewer", () => {
       .match(/([^{}]+)\{\s*opacity:\s*\.6;\s*\}/)?.[1].trim();
     expect(selector).toBeDefined();
     expect([...root.querySelectorAll(selector!)]).toEqual([
-      el(".nav-help"), el(".nav-prev"), el(".nav-next"), el(".nav-close")
+      button, el(".nav-help"), el(".nav-close"), el(".nav-prev"), el(".nav-next")
     ]);
     expect(button.isConnected).toBe(true);
+  });
+
+  test("the bar stays while focus is in it, and comes back on keys and focus", async () => {
+    vi.useFakeTimers();
+    viewer.open([item, item, item], 0, { loop: true });
+    await flush();
+    const dot = root.querySelectorAll<HTMLButtonElement>(".cc-bar-dot")[2];
+    dot.focus();
+    dot.click();
+    await flush();
+    vi.advanceTimersByTime(FEEL.barHideDelayMs * 3);
+    expect(el(".caption").hidden).toBe(false);
+    expect((root.activeElement as HTMLElement).dataset.index).toBe("2");
+
+    el<HTMLElement>(".nav-close").focus();
+    vi.advanceTimersByTime(FEEL.barHideDelayMs);
+    expect(el(".caption").hidden).toBe(true);
+    key("Tab");
+    expect(el(".caption").hidden).toBe(false);
+  });
+
+  test("Escape closes the help first, then the viewer", () => {
+    viewer.open([item], 0);
+    el<HTMLButtonElement>(".nav-help").click();
+    key("Escape");
+    expect(el(".help-panel").hidden).toBe(true);
+    expect(el(".backdrop").hidden).toBe(false);
+    key("Escape");
+    expect(el(".backdrop").hidden).toBe(true);
+  });
+
+  test("two viewers restore the page overflow only after both close", () => {
+    document.documentElement.style.overflow = "auto";
+    const other = document.createElement("cc-viewer");
+    document.body.append(other);
+    viewer.open([item], 0);
+    other.open([item], 0);
+    viewer.close();
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    other.close();
+    expect(document.documentElement.style.overflow).toBe("auto");
+    other.remove();
+    document.documentElement.style.overflow = "";
+  });
+
+  test("pressing the media keeps focus inside the viewer", () => {
+    viewer.open([item], 0);
+    el(".content").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(root.activeElement).toBe(el(".content"));
   });
 
   test("rejects the 1.x open(url, type, attributes) call with a clear error", () => {
@@ -459,7 +510,11 @@ describe("cc-viewer", () => {
     help.click();
     expect(help.getAttribute("aria-expanded")).toBe("true");
     expect(el(".help-panel").hidden).toBe(false);
-    expect(el(".help-panel").textContent).toContain(CONTROLS_HINT.en);
+    const lines = [...root.querySelectorAll(".help-panel li")].map((li) => li.textContent);
+    expect(lines).toContain("One finger / left drag: rotate or move");
+    expect(lines).toContain("Esc: close");
+    // 回転・拡大のない描画部では、その説明を出さない
+    expect(lines.some((line) => line!.includes("rotate left"))).toBe(false);
     key("?");
     expect(el(".help-panel").hidden).toBe(true);
   });

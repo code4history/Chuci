@@ -24,11 +24,25 @@ export const COUNTER_THRESHOLD = 8
  * - 1 件だけでキャプションもなければ、帯は出さない
  * - 1 件でキャプションがあれば、キャプションだけの帯を出す
  * - has-thumb のときは点の列を出さない（サムネイル列が代わりを務める）
- * - 8 件を超えたら点の列を「2 / 12」の数字に切り替える
+ * - 8 件（狭い帯では 5 件）を超えたら点の列を「2 / 12」の数字に切り替える
  */
-export function captionBarModel(count: number, caption: string, hasThumb: boolean): CaptionBarModel {
+/** 狭い帯（幅 480px 未満）では、これを超えたら数字にする（点が長いキャプションを押し縮めないように） */
+export const NARROW_COUNTER_THRESHOLD = 5
+export const NARROW_BAR_WIDTH = 480
+
+/** 帯の幅から、点の列を数字に切り替える件数の境目を決める */
+export function counterThreshold(width: number): number {
+  return width > 0 && width < NARROW_BAR_WIDTH ? NARROW_COUNTER_THRESHOLD : COUNTER_THRESHOLD
+}
+
+export function captionBarModel(
+  count: number,
+  caption: string,
+  hasThumb: boolean,
+  threshold: number = COUNTER_THRESHOLD
+): CaptionBarModel {
   let indicator: Indicator = 'none'
-  if (!hasThumb && count > COUNTER_THRESHOLD) {
+  if (!hasThumb && count > threshold) {
     indicator = 'counter'
   } else if (!hasThumb && count > 1) {
     indicator = 'dots'

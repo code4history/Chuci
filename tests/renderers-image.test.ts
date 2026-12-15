@@ -84,14 +84,15 @@ describe("ImageRenderer", () => {
     byLabel("Zoom out").click();
     expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(0.8)");
 
+    // 回しても拡大は保つ
     byLabel("Rotate right").click();
-    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(90deg) scale(1)");
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(90deg) scale(0.8)");
     // 800x600 の枠に、回した後の外形（縦長 1:2）が収まる大きさ
     expect(image.style.width).toBe("600px");
     expect(image.style.height).toBe("300px");
     byLabel("Rotate left").click();
     byLabel("Rotate left").click();
-    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(270deg) scale(1)");
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(270deg) scale(0.8)");
     renderer.unmount();
     expect(renderer.mediaControls()).toEqual([]);
   });

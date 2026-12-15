@@ -3,7 +3,8 @@ import {
   captionBarModel,
   renderCaptionBar,
   captionBarStyles,
-  COUNTER_THRESHOLD
+  COUNTER_THRESHOLD,
+  counterThreshold
 } from '@/core/caption-bar'
 import type { CaptionBarModel } from '@/core/caption-bar'
 
@@ -147,5 +148,15 @@ describe('captionBarStyles', () => {
     expect(captionBarStyles).toMatch(/\.cc-bar--slider\s+\.cc-bar-caption\s*\{[^}]*white-space:\s*nowrap/)
     expect(captionBarStyles).toMatch(/\.cc-bar--viewer\s+\.cc-bar-caption\s*\{[^}]*white-space:\s*normal/)
     expect(captionBarStyles).toContain('.cc-bar-dot')
+  })
+})
+
+describe('counterThreshold', () => {
+  test('switches to n / N earlier on narrow bars', () => {
+    expect(counterThreshold(360)).toBe(5)
+    expect(counterThreshold(1280)).toBe(COUNTER_THRESHOLD)
+    expect(counterThreshold(0)).toBe(COUNTER_THRESHOLD)
+    expect(captionBarModel(6, '', false, counterThreshold(360)).indicator).toBe('counter')
+    expect(captionBarModel(6, '', false, counterThreshold(1280)).indicator).toBe('dots')
   })
 })

@@ -90,21 +90,28 @@ export declare class CcViewer extends ChuciElement {
     private gestures?;
     private debugTimer?;
     private previousFocus?;
-    private savedOverflow?;
+    private scrollLocked;
     get index(): number;
     open(items: MediaItemInput[], index?: number, opts?: {
         loop?: boolean;
     }): void;
     close(): void;
-    /** Keep the page behind the modal viewer from scrolling (wheel, PageDown, Space, ...). */
+    /**
+     * Keep the page behind the modal viewer from scrolling (wheel, PageDown, Space, ...).
+     * The page's own values are saved by the first viewer to open and restored by the last to close.
+     */
     private lockScroll;
     private unlockScroll;
+    /** 帯（キャプションと点）の中にフォーカスがあるか、説明を開いている間は帯を隠さない */
+    private readonly barHeld;
     private tabbables;
     /** Keep Tab and Shift+Tab inside the viewer while it is open. */
     private trapTab;
     /** Bring focus back if it escapes the modal viewer (e.g. leaving an embedded iframe). */
     private readonly onFocusIn;
     private setHelpOpen;
+    /** 今のメディアで使える操作だけを、1 行 1 項目のリストで出す */
+    private renderHelp;
     disconnectedCallback(): void;
     protected firstUpdated(): void;
     protected render(): void;

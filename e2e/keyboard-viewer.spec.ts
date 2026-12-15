@@ -103,3 +103,68 @@ test('a dot keeps focus after it is pressed and has a 24px target', async ({ pag
   const info = await focusInfo(page);
   expect(info.label).toBe('Slide 3');
 });
+
+for (const width of [320, 360]) {
+  test(`viewer buttons do not overlap at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openWithKeyboard(page);
+    const viewer = page.locator('cc-viewer');
+    await expect(viewer.getByRole('button', { name: 'Rotate right' })).toBeVisible();
+    const boxes = await viewer.locator('.nav-button:visible').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const r = button.getBoundingClientRect();
+        return { name: button.getAttribute('aria-label'), left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      })
+    );
+    expect(boxes.length).toBeGreaterThanOrEqual(8);
+    for (const box of boxes) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        expect(overlap, `${a.name} overlaps ${b.name}`).toBe(false);
+      }
+    }
+  });
+}
+
+test('focus on a viewer dot survives the bar auto-hide', async ({ page }) => {
+  await openWithKeyboard(page);
+  const dot = page.locator('cc-viewer').locator('.cc-bar-dot[aria-label="Slide 3"]');
+  // 「Slide 3」まで Tab で進める
+  for (let i = 0; i < 20; i++) {
+    if ((await focusInfo(page)).label === 'Slide 3') break;
+    await page.keyboard.press('Tab');
+  }
+  expect((await focusInfo(page)).label).toBe('Slide 3');
+  await page.keyboard.press('Enter');
+  await expect(dot).toHaveAttribute('aria-current', 'true');
+  await page.waitForTimeout(6500);
+  const info = await focusInfo(page);
+  expect(info.path[0]).toBe('cc-viewer');
+  expect(info.label).toBe('Slide 3');
+  await expect(page.locator('cc-viewer').locator('.caption')).toBeVisible();
+});
+
+test('Escape closes the help before the viewer', async ({ page }) => {
+  await openWithKeyboard(page);
+  await page.keyboard.press('?');
+  const help = page.locator('cc-viewer').locator('.help-panel');
+  await expect(help).toBeVisible();
+  await expect(help.locator('li')).not.toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await expect(page.locator('cc-viewer').locator('.backdrop')).toBeVisible();
+});
+
+test('pressing the image keeps focus inside the viewer', async ({ page }) => {
+  await openWithKeyboard(page);
+  const image = page.locator('cc-viewer').locator('.renderer-host img');
+  await expect(image).toBeVisible();
+  await image.click();
+  expect((await focusInfo(page)).path[0]).toBe('cc-viewer');
+});

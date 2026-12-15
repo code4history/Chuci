@@ -83,4 +83,26 @@ describe("BarVisibility", () => {
     expect(changes).toEqual([true, false]);
     visibility.dispose();
   });
+  test("does not hide while held, and hides after the hold ends", () => {
+    vi.useFakeTimers();
+    try {
+      let held = true;
+      const changes: boolean[] = [];
+      const visibility = new BarVisibility(
+        (visible) => changes.push(visible),
+        undefined,
+        undefined,
+        () => held
+      );
+      visibility.shown();
+      vi.advanceTimersByTime(10_000);
+      visibility.interacted();
+      expect(changes).toEqual([true]);
+      held = false;
+      vi.advanceTimersByTime(3_000);
+      expect(changes).toEqual([true, false]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

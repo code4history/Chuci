@@ -181,11 +181,17 @@ export class ImageRenderer implements MediaRenderer {
     this.renderView();
   }
 
+  /** Rotate around the view center, keeping the zoom and the point at the center. */
   rotateBy(degrees: number): void {
     if (!this.image) return;
     this.rotation = (((this.rotation + degrees) % 360) + 360) % 360;
-    if (this.refit) this.refit();
-    else this.renderView();
+    const { scale, x, y } = this.view;
+    this.refit?.();
+    const rad = (degrees * Math.PI) / 180;
+    const cos = Math.round(Math.cos(rad));
+    const sin = Math.round(Math.sin(rad));
+    this.view = { scale, x: x * cos - y * sin, y: x * sin + y * cos };
+    this.renderView();
   }
 
   mediaControls(): HTMLElement[] {

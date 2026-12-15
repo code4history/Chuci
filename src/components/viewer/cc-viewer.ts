@@ -3,9 +3,10 @@ import { normalizeIndex, stepIndex } from "@/core/carousel-math";
 import {
   captionBarModel,
   captionBarStyles,
+  counterThreshold,
   renderCaptionBar
 } from "@/core/caption-bar";
-import { CONTROLS_HINT, KEYBOARD_HINT } from "@/core/feel";
+import { CONTROLS_HINT, HELP_TEXT } from "@/core/feel";
 import { GestureInterpreter } from "@/core/gesture";
 import {
   normalizeMediaItem,
@@ -34,6 +35,9 @@ interface ActiveMount {
   renderer?: MediaRenderer;
 }
 
+/** 開いているビューアの数と、最初に開いたときのページの overflow（複数のビューアで共有する） */
+const scrollLock = { count: 0, html: "", body: "" };
+
 export class CcViewer extends ChuciElement {
   private items: MediaItem[] = [];
   private currentIndex = 0;
@@ -43,7 +47,7 @@ export class CcViewer extends ChuciElement {
   private gestures?: GestureInterpreter;
   private debugTimer?: ReturnType<typeof setInterval>;
   private previousFocus?: HTMLElement;
-  private savedOverflow?: { html: string; body: string };
+  private scrollLocked = false;
 
   get index(): number {
     return this.currentIndex;
@@ -121,22 +125,38 @@ export class CcViewer extends ChuciElement {
     this.dispatch("cc-viewer-close");
   }
 
-  /** Keep the page behind the modal viewer from scrolling (wheel, PageDown, Space, ...). */
+  /**
+   * Keep the page behind the modal viewer from scrolling (wheel, PageDown, Space, ...).
+   * The page's own values are saved by the first viewer to open and restored by the last to close.
+   */
   private lockScroll(): void {
+    if (this.scrollLocked) return;
+    this.scrollLocked = true;
     const { documentElement: html, body } = this.ownerDocument;
-    this.savedOverflow = { html: html.style.overflow, body: body?.style.overflow ?? "" };
+    if (scrollLock.count++ === 0) {
+      scrollLock.html = html.style.overflow;
+      scrollLock.body = body?.style.overflow ?? "";
+    }
     html.style.overflow = "hidden";
     if (body) body.style.overflow = "hidden";
   }
 
   private unlockScroll(): void {
-    const saved = this.savedOverflow;
-    if (!saved) return;
-    this.savedOverflow = undefined;
+    if (!this.scrollLocked) return;
+    this.scrollLocked = false;
+    if (--scrollLock.count > 0) return;
+    scrollLock.count = 0;
     const { documentElement: html, body } = this.ownerDocument;
-    html.style.overflow = saved.html;
-    if (body) body.style.overflow = saved.body;
+    html.style.overflow = scrollLock.html;
+    if (body) body.style.overflow = scrollLock.body;
   }
+
+  /** 帯（キャプションと点）の中にフォーカスがあるか、説明を開いている間は帯を隠さない */
+  private readonly barHeld = (): boolean => {
+    const active = this.shadowRoot?.activeElement;
+    if (active instanceof HTMLElement && active.closest(".caption")) return true;
+    return this.query(".help-panel")?.hidden === false;
+  };
 
   private tabbables(): HTMLElement[] {
     return Array.from(this.queryAll<HTMLElement>(TABBABLE)).filter(
@@ -164,7 +184,12 @@ export class CcViewer extends ChuciElement {
   /** Bring focus back if it escapes the modal viewer (e.g. leaving an embedded iframe). */
   private readonly onFocusIn = (event: FocusEvent): void => {
     const target = event.target as Node | null;
-    if (!target || target === this || this.contains(target)) return;
+    if (target === this) {
+      // フォーカスが動いたら帯を出し直す（帯の点へ Tab で入れるように）
+      this.barVisibility?.poked();
+      return;
+    }
+    if (!target || this.contains(target)) return;
     // 別の cc-viewer（もう一つのモーダル）とフォーカスを奪い合わない
     if (target instanceof CcViewer) return;
     this.query<HTMLElement>(".nav-close")?.focus();
@@ -176,19 +201,33 @@ export class CcViewer extends ChuciElement {
     if (!button || !panel) return;
     button.setAttribute("aria-expanded", String(open));
     panel.hidden = !open;
-    if (open) {
-      const lang = this.ownerDocument.defaultView?.navigator.language ?? "";
-      const ja = lang.startsWith("ja");
-      panel.replaceChildren(
-        ...[ja ? CONTROLS_HINT.ja : CONTROLS_HINT.en, ja ? KEYBOARD_HINT.ja : KEYBOARD_HINT.en].map(
-          (line) => {
-            const row = this.ownerDocument.createElement("div");
-            row.textContent = line;
-            return row;
-          }
-        )
-      );
+    if (open) this.renderHelp();
+    else panel.replaceChildren();
+  }
+
+  /** 今のメディアで使える操作だけを、1 行 1 項目のリストで出す */
+  private renderHelp(): void {
+    const panel = this.query<HTMLElement>(".help-panel");
+    if (!panel || panel.hidden) return;
+    const lang = this.ownerDocument.defaultView?.navigator.language ?? "";
+    const text = lang.startsWith("ja") ? HELP_TEXT.ja : HELP_TEXT.en;
+    const item = this.items[this.currentIndex];
+    const renderer = this.activeMount?.renderer;
+    const pointerMedia = item && ["image", "panorama", "3dmodel", "gaussian"].includes(item.type);
+    const lines: readonly string[] = [
+      ...(pointerMedia ? text.pointer : []),
+      ...text.keys,
+      ...(renderer?.zoomBy ? text.zoomKeys : []),
+      ...(renderer?.resetView ? text.resetKeys : []),
+      ...(renderer?.rotateBy ? text.rotateKeys : [])
+    ];
+    const list = this.ownerDocument.createElement("ul");
+    for (const line of lines) {
+      const row = this.ownerDocument.createElement("li");
+      row.textContent = line;
+      list.append(row);
     }
+    panel.replaceChildren(list);
   }
 
   disconnectedCallback(): void {
@@ -227,7 +266,7 @@ export class CcViewer extends ChuciElement {
           display: grid;
           place-items: center;
         }
-        .caption, .nav-button, .media-controls, .debug-panel, .help-panel {
+        .caption, .nav-button, .top-area {
           position: absolute;
           z-index: 2;
         }
@@ -272,24 +311,38 @@ export class CcViewer extends ChuciElement {
           font: 26px/1 sans-serif;
           cursor: pointer;
         }
-        .bar-hidden :is(.nav-prev, .nav-next, .nav-close, .nav-help) { opacity: .6; }
+        .bar-hidden .nav-button { opacity: .6; }
         .nav-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; opacity: 1; }
-        .nav-help { top: 12px; left: 12px; }
-        .nav-prev, .nav-next { top: 50%; transform: translateY(-50%); }
-        .nav-prev { left: 12px; }
-        .nav-next, .nav-close { right: 12px; }
-        .nav-close { top: 12px; }
-        .media-controls {
+        .content:focus { outline: none; }
+        /* 上の帯：右寄せのボタン列（狭い幅では折り返す）と、その下に説明・デバッグ欄を積む */
+        .top-area {
           top: 12px;
-          right: 64px;
+          left: 12px;
+          right: 12px;
           display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 8px;
+          pointer-events: none;
+          /* 開いた説明が前後ボタンの下に潜らないよう、上の帯を前面に置く */
+          z-index: 3;
+        }
+        .toolbar, .media-controls {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: flex-end;
           gap: 8px;
         }
-        .media-controls > .nav-button { position: static; font: 20px/1 sans-serif; }
+        .toolbar > *, .help-panel { pointer-events: auto; }
+        .toolbar .nav-button { position: static; }
+        .nav-prev, .nav-next { top: 50%; transform: translateY(-50%); }
+        .nav-prev { left: 12px; }
+        .nav-next { right: 12px; }
+        .media-controls > .nav-button { font: 20px/1 sans-serif; }
+        .help-panel, .debug-panel { align-self: flex-start; }
+        .help-panel ul { margin: 0; padding-left: 1.2em; }
         .help-panel {
-          top: 64px;
-          left: 12px;
-          max-width: calc(100% - 24px);
+          max-width: 100%;
           box-sizing: border-box;
           padding: 8px 12px;
           background: rgba(0, 0, 0, .85);
@@ -298,9 +351,7 @@ export class CcViewer extends ChuciElement {
           font: 14px/1.5 sans-serif;
         }
         .debug-panel {
-          top: 64px;
-          left: 12px;
-          max-width: calc(100% - 76px);
+          max-width: 100%;
           box-sizing: border-box;
           padding: 8px;
           background: rgba(0, 0, 0, .75);
@@ -339,16 +390,20 @@ export class CcViewer extends ChuciElement {
       </style>
       <div class="backdrop" role="dialog" aria-modal="true" aria-label="Media viewer" hidden>
         <div class="viewport">
-          <div class="content"></div>
+          <div class="content" tabindex="-1"></div>
           <div class="spinner" role="status" aria-label="Loading" hidden></div>
           <div class="viewer-error" role="alert" hidden></div>
-          <div class="debug-panel" hidden></div>
-          <div class="media-controls"></div>
-          <button class="nav-button nav-help" type="button" aria-label="Controls help" title="Controls help (?)" aria-keyshortcuts="?" aria-expanded="false" aria-controls="cc-viewer-help">?</button>
-          <div class="help-panel" id="cc-viewer-help" role="note" hidden></div>
+          <div class="top-area">
+            <div class="toolbar">
+              <div class="media-controls"></div>
+              <button class="nav-button nav-help" type="button" aria-label="Controls help" title="Controls help (?)" aria-keyshortcuts="?" aria-expanded="false" aria-controls="cc-viewer-help">?</button>
+              <button class="nav-button nav-close" type="button" aria-label="Close" title="Close (Esc)" aria-keyshortcuts="Escape">×</button>
+            </div>
+            <div class="help-panel" id="cc-viewer-help" role="note" hidden></div>
+            <div class="debug-panel" hidden></div>
+          </div>
           <button class="nav-button nav-prev" type="button" aria-label="Previous" title="Previous (←)" aria-keyshortcuts="ArrowLeft" hidden>‹</button>
           <button class="nav-button nav-next" type="button" aria-label="Next" title="Next (→)" aria-keyshortcuts="ArrowRight" hidden>›</button>
-          <button class="nav-button nav-close" type="button" aria-label="Close" title="Close (Esc)" aria-keyshortcuts="Escape">×</button>
           <div class="caption" hidden></div>
         </div>
       </div>
@@ -357,6 +412,12 @@ export class CcViewer extends ChuciElement {
     this.query(".nav-prev")!.addEventListener("click", () => this.step(-1));
     this.query(".nav-next")!.addEventListener("click", () => this.step(1));
     this.query(".nav-close")!.addEventListener("click", () => this.close());
+    // 画像を押したりドラッグしたりしてもフォーカスを BODY に落とさず、ビューアの中に留める
+    const content = this.query<HTMLElement>(".content")!;
+    content.addEventListener("pointerdown", () => {
+      const active = this.shadowRoot?.activeElement;
+      if (!active || !content.contains(active)) content.focus({ preventScroll: true });
+    });
     this.query(".nav-help")!.addEventListener("click", () =>
       this.setHelpOpen(this.query(".help-panel")!.hidden === true)
     );
@@ -367,6 +428,8 @@ export class CcViewer extends ChuciElement {
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
+    // キー操作でも帯を出し直す（隠れた帯の点へ Tab で届くように、移動より先に出す）
+    this.barVisibility?.poked();
     if (event.key === "Tab") {
       this.trapTab(event);
       return;
@@ -381,7 +444,11 @@ export class CcViewer extends ChuciElement {
         this.step(1);
         break;
       case "Escape":
-        this.close();
+        // 説明を開いていれば、まず説明だけを閉じる
+        if (this.query(".help-panel")!.hidden === false) {
+          this.setHelpOpen(false);
+          this.query<HTMLElement>(".nav-help")!.focus();
+        } else this.close();
         break;
       case "?":
         this.setHelpOpen(this.query(".help-panel")!.hidden === true);
@@ -436,7 +503,8 @@ export class CcViewer extends ChuciElement {
     const item = this.items[index];
     const count = this.items.length;
     const caption = this.query(".caption")!;
-    const model = captionBarModel(count, item.caption, false);
+    const width = this.ownerDocument.defaultView?.innerWidth ?? 0;
+    const model = captionBarModel(count, item.caption, false, counterThreshold(width));
     renderCaptionBar(
       caption,
       model,
@@ -465,6 +533,7 @@ export class CcViewer extends ChuciElement {
       );
     }
     void this.mountRenderer(mount, item);
+    this.renderHelp();
   }
 
   private async mountRenderer(
@@ -481,7 +550,12 @@ export class CcViewer extends ChuciElement {
       if (renderer.reservesBottomBar) {
         this.query(".viewport")!.classList.add("reserve-bottom-bar");
       } else {
-        this.barVisibility = new BarVisibility(this.setBarVisible);
+        this.barVisibility = new BarVisibility(
+          this.setBarVisible,
+          undefined,
+          undefined,
+          this.barHeld
+        );
         this.barVisibility.shown();
       }
       await renderer.mount(mount.host, item, {
@@ -500,6 +574,7 @@ export class CcViewer extends ChuciElement {
       const controls = renderer.mediaControls?.() ?? [];
       for (const control of controls) control.classList.add("nav-button");
       this.query(".media-controls")!.replaceChildren(...controls);
+      this.renderHelp();
       if (item.debugMode) this.refreshDebug(mount);
     } catch (error) {
       this.reportRendererError(mount, error);

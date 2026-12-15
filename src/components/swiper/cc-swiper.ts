@@ -3,6 +3,7 @@ import { readMediaItem, type MediaItem } from "@/core/media-item";
 import { slideOffsets, stepIndex, normalizeIndex } from "@/core/carousel-math";
 import {
   captionBarModel,
+  counterThreshold,
   renderCaptionBar,
   captionBarStyles
 } from "@/core/caption-bar";
@@ -662,7 +663,8 @@ export class CcSwiper extends ChuciElement {
       const model = captionBarModel(
         this.items.length,
         this.items[this.index]?.caption ?? "",
-        this.hasThumb
+        this.hasThumb,
+        counterThreshold(this.width)
       );
       renderCaptionBar(
         caption,
@@ -702,7 +704,6 @@ export class CcSwiper extends ChuciElement {
       const stopped = this.autoplayStoppedByUser;
       toggle.textContent = stopped ? "\u25B6" : "\u275A\u275A";
       toggle.setAttribute("aria-label", stopped ? "Start autoplay" : "Stop autoplay");
-      toggle.setAttribute("aria-pressed", String(stopped));
     }
     // 自動で送っている間は読み上げない（WAI-ARIA の carousel の作法）
     this.query<HTMLElement>("#status")?.setAttribute(

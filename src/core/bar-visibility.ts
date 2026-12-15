@@ -9,7 +9,9 @@ export class BarVisibility {
     private readonly setTimer = (fn: () => void, ms: number) =>
       setTimeout(fn, ms),
     private readonly clearTimer = (timer: ReturnType<typeof setTimeout>) =>
-      clearTimeout(timer)
+      clearTimeout(timer),
+    /** true の間は隠さない（帯の中にフォーカスがあるときなど）。隠す予定は持ち越す */
+    private readonly isHeld: () => boolean = () => false
   ) {}
 
   shown(): void {
@@ -17,6 +19,10 @@ export class BarVisibility {
   }
 
   interacted(): void {
+    if (this.isHeld()) {
+      this.showAndSchedule();
+      return;
+    }
     this.clearScheduledHide();
     this.setVisible(false);
   }
@@ -34,6 +40,10 @@ export class BarVisibility {
     this.clearScheduledHide();
     this.timer = this.setTimer(() => {
       this.timer = undefined;
+      if (this.isHeld()) {
+        this.showAndSchedule();
+        return;
+      }
       this.setVisible(false);
     }, FEEL.barHideDelayMs);
   }
