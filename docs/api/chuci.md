@@ -129,10 +129,13 @@ closing it returns focus to the element that opened it.
 
 The image viewer also shows zoom in, zoom out, reset, rotate left, and rotate
 right buttons in the toolbar at the top right, next to the "?" and close
-buttons; the toolbar wraps onto a second row on narrow screens. Rotating keeps
-the current zoom. The "?" button lists the pointer and keyboard controls that
-apply to the current media. While focus is in the caption bar or the help is
-open, the bar does not hide; any key press or focus change shows it again.
+buttons; the toolbar wraps on narrow screens, keeping "?" and close on the same
+row. Rotating keeps the image point at the center of the view and its apparent
+size (within the zoom limits). The "?" button lists, right below itself, the
+pointer and keyboard controls that apply to the current media. Closing help
+that was opened with the `?` key by pressing Escape returns focus to where it
+was. While keyboard focus (`:focus-visible`) is in the caption bar or the help
+is open, the bar does not hide; any key press or focus change shows it again.
 
 ### Media item helpers
 
@@ -378,8 +381,9 @@ If the host page sets a CSP, add the source expressions needed by the features y
 
 The toolbar (media controls, "?" help, and close) is at the top right and
 navigation buttons are at the left and right edges. A shared spinner and error
-panel are used for all media. The help and the debug panel, when shown, appear
-below the toolbar.
+panel are used for all media. The help appears below the toolbar, aligned to
+the right and kept clear of the navigation buttons; the debug panel appears
+below the toolbar on the left.
 
 ## Caption and Indicator Rules
 
@@ -390,14 +394,14 @@ below the toolbar.
 - Two or more slides show the bar, even when the caption is empty.
 - One slide shows the bar only when it has a caption.
 - Two through eight slides show clickable dots. More than eight show `n / N`
-  (more than five when the carousel is narrower than 480 px).
+  (five or more when the carousel is narrower than 480 px).
 - `has-thumb` replaces dots or the counter with the thumbnail gallery.
 
 ### Viewer
 
-- The caption wraps instead of being truncated. More than eight items (five on screens narrower than 480 px) use `n / N` instead of dots.
+- The caption wraps instead of being truncated. More than eight items (five or more on screens narrower than 480 px) use `n / N` instead of dots.
 - The bar is shown when the viewer opens and after navigation.
-- For overlaid viewer controls, content interaction hides the bar; without further interaction it also hides after 3 seconds. A tap without dragging or mouse movement shows it again. All viewer buttons fade to 0.6 opacity but remain usable. The bar does not hide while focus is inside it or the help is open.
+- For overlaid viewer controls, content interaction hides the bar; without further interaction it also hides after 3 seconds. A tap without dragging or mouse movement shows it again. All viewer buttons fade to 0.6 opacity but remain usable. The bar does not hide while keyboard focus is inside it or the help is open. Resizing switches between dots and `n / N` again.
 - Video viewers reserve space for the bar so it does not cover native playback controls.
 
 ## Styling
