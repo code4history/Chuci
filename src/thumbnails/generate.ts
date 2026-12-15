@@ -1,4 +1,4 @@
-import type { MediaItem } from "@/core/media-item";
+import { normalizeMediaItem, type MediaItem, type MediaItemInput } from "@/core/media-item";
 import { prepareModelScene } from "@/components/viewer/renderers/model-renderer";
 import { preparePanoramaScene } from "@/components/viewer/renderers/panorama-renderer";
 import { ThreeStage } from "@/components/viewer/renderers/three-stage";
@@ -10,7 +10,7 @@ export const THUMBNAIL_GENERATOR_VERSION = 4;
 export const DEFAULT_THUMBNAIL_SIZE = 256;
 const GAUSSIAN_THUMBNAIL_CSS_HEIGHT = 720;
 
-interface GenerateOptions {
+export interface GenerateOptions {
   maxSize?: number;
   signal?: AbortSignal;
 }
@@ -181,9 +181,9 @@ async function generateThreeThumbnail(item: MediaItem, maxSize: number, signal: 
 }
 
 /** Generate a thumbnail with the same initial scene setup used by the viewer. */
-export async function generateThumbnail(item: MediaItem, opts: GenerateOptions = {}): Promise<Blob> {
+export async function generateThumbnail(item: MediaItemInput, opts: GenerateOptions = {}): Promise<Blob> {
   const maxSize = checkedSize(opts.maxSize);
-  const source = resolveThumbnailItem(item);
+  const source = resolveThumbnailItem(normalizeMediaItem(item));
   const controller = new AbortController();
   const { signal } = controller;
   forwardThumbnailProgress(opts.signal, signal);

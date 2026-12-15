@@ -26,10 +26,25 @@ export function zoomAt(
   };
 }
 
+/** Zoom factor for one press of the zoom buttons or the + / - keys. */
+export const IMAGE_ZOOM_STEP = 1.25;
+
+interface ImageControl {
+  className: string;
+  label: string;
+  text: string;
+  keys: string;
+  shortcut: string;
+  run: () => void;
+}
+
 export class ImageRenderer implements MediaRenderer {
   private dispose?: () => void;
   private view: View2D = { scale: 1, x: 0, y: 0 };
+  private rotation = 0;
   private image?: HTMLImageElement;
+  private refit?: () => void;
+  private controls: HTMLElement[] = [];
 
   mount(host: HTMLElement, item: MediaItem, ctx: RendererContext): Promise<void> {
     if (ctx.signal.aborted) return Promise.reject(ctx.signal.reason);
@@ -38,7 +53,6 @@ export class ImageRenderer implements MediaRenderer {
     const image = host.ownerDocument.createElement("img");
     image.alt = "";
     image.draggable = false;
-    image.style.position = "relative";
     image.style.display = "block";
     image.style.maxWidth = "none";
     image.style.maxHeight = "none";
@@ -49,6 +63,8 @@ export class ImageRenderer implements MediaRenderer {
     image.style.cursor = "grab";
     this.image = image;
     this.view = { scale: 1, x: 0, y: 0 };
+    this.rotation = 0;
+    this.controls = this.createControls(host.ownerDocument);
 
     return new Promise((resolve, reject) => {
       const listeners = new AbortController();
@@ -64,15 +80,21 @@ export class ImageRenderer implements MediaRenderer {
       const fit = () => {
         if (!image.naturalWidth || !image.naturalHeight) return;
         const rect = host.getBoundingClientRect();
-        const size = containSize(
-          rect.width,
-          rect.height,
-          image.naturalWidth / image.naturalHeight
-        );
-        image.style.width = `${size.width}px`;
-        image.style.height = `${size.height}px`;
+        // 横倒し（90°・270°）のときは、回した後の外形が枠に収まるように縦横を入れ替えて測る
+        const sideways = Math.abs(this.rotation / 90) % 2 === 1;
+        const aspect = image.naturalWidth / image.naturalHeight;
+        const size = containSize(rect.width, rect.height, sideways ? 1 / aspect : aspect);
+        const width = sideways ? size.height : size.width;
+        const height = sideways ? size.width : size.height;
+        image.style.width = `${width}px`;
+        image.style.height = `${height}px`;
+        // 回す前の外形が枠からはみ出しても中央に置く（grid の中央揃えははみ出すと左上に寄る）
+        image.style.position = "absolute";
+        image.style.left = `calc(50% - ${width / 2}px)`;
+        image.style.top = `calc(50% - ${height / 2}px)`;
         this.resetView();
       };
+      this.refit = fit;
       const loaded = () => {
         if (!image.naturalWidth || !image.naturalHeight) {
           failed();
@@ -126,6 +148,8 @@ export class ImageRenderer implements MediaRenderer {
         image.removeAttribute("src");
         image.remove();
         this.image = undefined;
+        this.refit = undefined;
+        this.controls = [];
         rejectOnce(new DOMException("Image load aborted", "AbortError"));
       };
       this.dispose = dispose;
@@ -142,13 +166,55 @@ export class ImageRenderer implements MediaRenderer {
     this.dispose?.();
   }
 
+  /** Return to the fitted size and position. The rotation is kept. */
   resetView(): void {
     this.view = { scale: 1, x: 0, y: 0 };
     this.renderView();
   }
 
+  zoomBy(factor: number): void {
+    if (!this.image) return;
+    this.view = zoomAt(this.view, factor, 0, 0, {
+      min: FEEL.imageMinZoom,
+      max: FEEL.imageMaxZoom
+    });
+    this.renderView();
+  }
+
+  rotateBy(degrees: number): void {
+    if (!this.image) return;
+    this.rotation = (((this.rotation + degrees) % 360) + 360) % 360;
+    if (this.refit) this.refit();
+    else this.renderView();
+  }
+
+  mediaControls(): HTMLElement[] {
+    return this.controls;
+  }
+
+  private createControls(doc: Document): HTMLElement[] {
+    const controls: ImageControl[] = [
+      { className: "zoom-in", label: "Zoom in", text: "+", keys: "+", shortcut: "+", run: () => this.zoomBy(IMAGE_ZOOM_STEP) },
+      { className: "zoom-out", label: "Zoom out", text: "\u2212", keys: "-", shortcut: "-", run: () => this.zoomBy(1 / IMAGE_ZOOM_STEP) },
+      { className: "zoom-reset", label: "Reset zoom", text: "1\u00D7", keys: "0", shortcut: "0", run: () => this.resetView() },
+      { className: "rotate-left", label: "Rotate left", text: "\u21BA", keys: "L", shortcut: "l", run: () => this.rotateBy(-90) },
+      { className: "rotate-right", label: "Rotate right", text: "\u21BB", keys: "R", shortcut: "r", run: () => this.rotateBy(90) }
+    ];
+    return controls.map(({ className, label, text, keys, shortcut, run }) => {
+      const button = doc.createElement("button");
+      button.type = "button";
+      button.className = `image-control image-${className}`;
+      button.textContent = text;
+      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-keyshortcuts", shortcut);
+      button.title = `${label} (${keys})`;
+      button.addEventListener("click", run);
+      return button;
+    });
+  }
+
   private renderView(): void {
     if (!this.image) return;
-    this.image.style.transform = `translate3d(${this.view.x}px, ${this.view.y}px, 0) scale(${this.view.scale})`;
+    this.image.style.transform = `translate3d(${this.view.x}px, ${this.view.y}px, 0) rotate(${this.rotation}deg) scale(${this.view.scale})`;
   }
 }

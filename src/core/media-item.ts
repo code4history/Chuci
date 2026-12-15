@@ -21,6 +21,12 @@ export interface MediaItem {
   debugMode: boolean
 }
 
+/**
+ * `cc-viewer.open` と `generateThumbnail` に渡せる形。`url` と `type` のほかは省いてよい。
+ * 省いた項目は `normalizeMediaItem` が既定値（空文字・false）で埋める。
+ */
+export type MediaItemInput = Pick<MediaItem, 'url' | 'type'> & Partial<Omit<MediaItem, 'url' | 'type'>>
+
 const MEDIA_TYPES: readonly string[] = ['image', 'panorama', 'youtube', 'video', '3dmodel', 'gaussian']
 
 /**
@@ -28,7 +34,8 @@ const MEDIA_TYPES: readonly string[] = ['image', 'panorama', 'youtube', 'video',
  *
  * - `image-type` は既知の 6 種類以外を `image` に落とす（今と同じ）。
  * - `fit-to-container` と `debug-mode` は属性の有無で判定する（値が空文字でも true）。
- * - `show-texture` は属性がなければ undefined、値が 'false' のときだけ false、それ以外は true。
+ * - `show-texture` は属性がなければ undefined、値が 'true' のときだけ true、それ以外は false
+ *   （1.0.3 と同じ解釈）。
  * - 任意項目（material-url / camera-position / camera-target）は属性がなければ undefined。
  */
 export function readMediaItem(el: Element): MediaItem {
@@ -52,8 +59,22 @@ export function readMediaItem(el: Element): MediaItem {
   if (cameraTarget !== null) item.cameraTarget = cameraTarget
 
   if (el.hasAttribute('show-texture')) {
-    item.showTexture = el.getAttribute('show-texture') !== 'false'
+    item.showTexture = el.getAttribute('show-texture') === 'true'
   }
 
+  return item
+}
+
+/** 省略のある入力を、既定値で埋めた MediaItem にする。未知の type は image に落とす */
+export function normalizeMediaItem(input: MediaItemInput): MediaItem {
+  const item: MediaItem = {
+    ...input,
+    url: input.url ?? '',
+    type: MEDIA_TYPES.includes(input.type) ? input.type : 'image',
+    thumbnailUrl: input.thumbnailUrl ?? '',
+    caption: input.caption ?? '',
+    fitToContainer: input.fitToContainer ?? false,
+    debugMode: input.debugMode ?? false
+  }
   return item
 }

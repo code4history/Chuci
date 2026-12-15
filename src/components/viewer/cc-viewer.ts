@@ -5,14 +5,28 @@ import {
   captionBarStyles,
   renderCaptionBar
 } from "@/core/caption-bar";
-import { CONTROLS_HINT } from "@/core/feel";
+import { CONTROLS_HINT, KEYBOARD_HINT } from "@/core/feel";
 import { GestureInterpreter } from "@/core/gesture";
-import type { MediaItem } from "@/core/media-item";
+import {
+  normalizeMediaItem,
+  type MediaItem,
+  type MediaItemInput
+} from "@/core/media-item";
 import { ChuciElement } from "@/utils/base-element";
 import { createRenderer } from "./renderers/registry";
 import type { MediaRenderer } from "./renderers/types";
 
 const DEBUG_REFRESH_MS = 250;
+const ZOOM_KEY_STEP = 1.25;
+const TABBABLE =
+  'button, [href], iframe, video[controls], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+/** Follow open shadow roots down to the element that really has focus. */
+function deepActiveElement(doc: Document): Element | null {
+  let active: Element | null = doc.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
+}
 
 interface ActiveMount {
   host: HTMLElement;
@@ -29,12 +43,20 @@ export class CcViewer extends ChuciElement {
   private gestures?: GestureInterpreter;
   private debugTimer?: ReturnType<typeof setInterval>;
   private previousFocus?: HTMLElement;
+  private savedOverflow?: { html: string; body: string };
 
   get index(): number {
     return this.currentIndex;
   }
 
-  open(items: MediaItem[], index: number, opts?: { loop?: boolean }): void {
+  open(items: MediaItemInput[], index = 0, opts?: { loop?: boolean }): void {
+    if (!Array.isArray(items)) {
+      throw new TypeError(
+        "cc-viewer.open(items, index, opts) expects an array of media items. " +
+          "The 1.x form open(url, type, attributes) was removed in 2.0; " +
+          'see "Migrating to 2.0" in the @c4h/chuci API documentation.'
+      );
+    }
     if (items.length === 0) {
       this.close();
       return;
@@ -44,7 +66,7 @@ export class CcViewer extends ChuciElement {
     const backdrop = this.query(".backdrop")!;
     const opening = !this.activeMount;
     if (opening) {
-      const focused = this.ownerDocument.activeElement;
+      const focused = deepActiveElement(this.ownerDocument);
       if (focused instanceof HTMLElement) this.previousFocus = focused;
       this.gestures = new GestureInterpreter(
         this.query(".content")!,
@@ -58,10 +80,12 @@ export class CcViewer extends ChuciElement {
         this.onKeyDown,
         true
       );
+      this.ownerDocument.addEventListener("focusin", this.onFocusIn, true);
+      this.lockScroll();
       backdrop.hidden = false;
     }
 
-    this.items = items.slice();
+    this.items = items.map(normalizeMediaItem);
     this.loop = opts?.loop ?? false;
     this.showItem(
       normalizeIndex(
@@ -83,15 +107,88 @@ export class CcViewer extends ChuciElement {
       this.onKeyDown,
       true
     );
+    this.ownerDocument.removeEventListener("focusin", this.onFocusIn, true);
     this.clearRenderer();
     this.items = [];
     this.query(".backdrop")!.hidden = true;
     this.query(".caption")!.replaceChildren();
+    this.setHelpOpen(false);
+    this.unlockScroll();
 
     const previousFocus = this.previousFocus;
     this.previousFocus = undefined;
     if (previousFocus?.isConnected) previousFocus.focus();
     this.dispatch("cc-viewer-close");
+  }
+
+  /** Keep the page behind the modal viewer from scrolling (wheel, PageDown, Space, ...). */
+  private lockScroll(): void {
+    const { documentElement: html, body } = this.ownerDocument;
+    this.savedOverflow = { html: html.style.overflow, body: body?.style.overflow ?? "" };
+    html.style.overflow = "hidden";
+    if (body) body.style.overflow = "hidden";
+  }
+
+  private unlockScroll(): void {
+    const saved = this.savedOverflow;
+    if (!saved) return;
+    this.savedOverflow = undefined;
+    const { documentElement: html, body } = this.ownerDocument;
+    html.style.overflow = saved.html;
+    if (body) body.style.overflow = saved.body;
+  }
+
+  private tabbables(): HTMLElement[] {
+    return Array.from(this.queryAll<HTMLElement>(TABBABLE)).filter(
+      (el) =>
+        !el.closest("[hidden]") &&
+        !(el as HTMLButtonElement).disabled
+    );
+  }
+
+  /** Keep Tab and Shift+Tab inside the viewer while it is open. */
+  private trapTab(event: KeyboardEvent): void {
+    const items = this.tabbables();
+    const active = this.shadowRoot?.activeElement as HTMLElement | null;
+    const at = active ? items.indexOf(active) : -1;
+    const last = items.length - 1;
+    let next: HTMLElement | undefined;
+    if (items.length === 0) next = undefined;
+    else if (event.shiftKey && at <= 0) next = items[last];
+    else if (!event.shiftKey && (at === -1 || at === last)) next = items[0];
+    else return;
+    event.preventDefault();
+    next?.focus();
+  }
+
+  /** Bring focus back if it escapes the modal viewer (e.g. leaving an embedded iframe). */
+  private readonly onFocusIn = (event: FocusEvent): void => {
+    const target = event.target as Node | null;
+    if (!target || target === this || this.contains(target)) return;
+    // 別の cc-viewer（もう一つのモーダル）とフォーカスを奪い合わない
+    if (target instanceof CcViewer) return;
+    this.query<HTMLElement>(".nav-close")?.focus();
+  };
+
+  private setHelpOpen(open: boolean): void {
+    const button = this.query<HTMLButtonElement>(".nav-help");
+    const panel = this.query<HTMLElement>(".help-panel");
+    if (!button || !panel) return;
+    button.setAttribute("aria-expanded", String(open));
+    panel.hidden = !open;
+    if (open) {
+      const lang = this.ownerDocument.defaultView?.navigator.language ?? "";
+      const ja = lang.startsWith("ja");
+      panel.replaceChildren(
+        ...[ja ? CONTROLS_HINT.ja : CONTROLS_HINT.en, ja ? KEYBOARD_HINT.ja : KEYBOARD_HINT.en].map(
+          (line) => {
+            const row = this.ownerDocument.createElement("div");
+            row.textContent = line;
+            return row;
+          }
+        )
+      );
+    }
   }
 
   disconnectedCallback(): void {
@@ -130,7 +227,7 @@ export class CcViewer extends ChuciElement {
           display: grid;
           place-items: center;
         }
-        .caption, .nav-button, .media-controls, .debug-panel {
+        .caption, .nav-button, .media-controls, .debug-panel, .help-panel {
           position: absolute;
           z-index: 2;
         }
@@ -175,7 +272,9 @@ export class CcViewer extends ChuciElement {
           font: 26px/1 sans-serif;
           cursor: pointer;
         }
-        .bar-hidden :is(.nav-prev, .nav-next, .nav-close) { opacity: .25; }
+        .bar-hidden :is(.nav-prev, .nav-next, .nav-close, .nav-help) { opacity: .6; }
+        .nav-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; opacity: 1; }
+        .nav-help { top: 12px; left: 12px; }
         .nav-prev, .nav-next { top: 50%; transform: translateY(-50%); }
         .nav-prev { left: 12px; }
         .nav-next, .nav-close { right: 12px; }
@@ -186,9 +285,20 @@ export class CcViewer extends ChuciElement {
           display: flex;
           gap: 8px;
         }
-        .media-controls > .nav-button { position: static; font: inherit; }
+        .media-controls > .nav-button { position: static; font: 20px/1 sans-serif; }
+        .help-panel {
+          top: 64px;
+          left: 12px;
+          max-width: calc(100% - 24px);
+          box-sizing: border-box;
+          padding: 8px 12px;
+          background: rgba(0, 0, 0, .85);
+          border: 1px solid rgba(255, 255, 255, .45);
+          border-radius: 4px;
+          font: 14px/1.5 sans-serif;
+        }
         .debug-panel {
-          top: 12px;
+          top: 64px;
           left: 12px;
           max-width: calc(100% - 76px);
           box-sizing: border-box;
@@ -227,16 +337,18 @@ export class CcViewer extends ChuciElement {
         ${captionBarStyles}
         [hidden] { display: none; }
       </style>
-      <div class="backdrop" role="dialog" aria-label="Media viewer" hidden>
+      <div class="backdrop" role="dialog" aria-modal="true" aria-label="Media viewer" hidden>
         <div class="viewport">
           <div class="content"></div>
           <div class="spinner" role="status" aria-label="Loading" hidden></div>
           <div class="viewer-error" role="alert" hidden></div>
           <div class="debug-panel" hidden></div>
           <div class="media-controls"></div>
-          <button class="nav-button nav-prev" type="button" aria-label="Previous" hidden>‹</button>
-          <button class="nav-button nav-next" type="button" aria-label="Next" hidden>›</button>
-          <button class="nav-button nav-close" type="button" aria-label="Close">×</button>
+          <button class="nav-button nav-help" type="button" aria-label="Controls help" title="Controls help (?)" aria-keyshortcuts="?" aria-expanded="false" aria-controls="cc-viewer-help">?</button>
+          <div class="help-panel" id="cc-viewer-help" role="note" hidden></div>
+          <button class="nav-button nav-prev" type="button" aria-label="Previous" title="Previous (←)" aria-keyshortcuts="ArrowLeft" hidden>‹</button>
+          <button class="nav-button nav-next" type="button" aria-label="Next" title="Next (→)" aria-keyshortcuts="ArrowRight" hidden>›</button>
+          <button class="nav-button nav-close" type="button" aria-label="Close" title="Close (Esc)" aria-keyshortcuts="Escape">×</button>
           <div class="caption" hidden></div>
         </div>
       </div>
@@ -245,6 +357,9 @@ export class CcViewer extends ChuciElement {
     this.query(".nav-prev")!.addEventListener("click", () => this.step(-1));
     this.query(".nav-next")!.addEventListener("click", () => this.step(1));
     this.query(".nav-close")!.addEventListener("click", () => this.close());
+    this.query(".nav-help")!.addEventListener("click", () =>
+      this.setHelpOpen(this.query(".help-panel")!.hidden === true)
+    );
     this.query(".backdrop")!.addEventListener("pointermove", (event) => {
       if (event.pointerType === "mouse" && event.buttons === 0)
         this.barVisibility?.poked();
@@ -252,6 +367,12 @@ export class CcViewer extends ChuciElement {
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === "Tab") {
+      this.trapTab(event);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const renderer = this.activeMount?.renderer;
     switch (event.key) {
       case "ArrowLeft":
         this.step(-1);
@@ -261,6 +382,30 @@ export class CcViewer extends ChuciElement {
         break;
       case "Escape":
         this.close();
+        break;
+      case "?":
+        this.setHelpOpen(this.query(".help-panel")!.hidden === true);
+        break;
+      case "+":
+      case "=":
+        if (!renderer?.zoomBy) return;
+        renderer.zoomBy(ZOOM_KEY_STEP);
+        break;
+      case "-":
+      case "_":
+        if (!renderer?.zoomBy) return;
+        renderer.zoomBy(1 / ZOOM_KEY_STEP);
+        break;
+      case "0":
+        if (!renderer?.resetView) return;
+        renderer.resetView();
+        break;
+      case "r":
+      case "R":
+      case "l":
+      case "L":
+        if (!renderer?.rotateBy) return;
+        renderer.rotateBy(event.key.toLowerCase() === "r" ? 90 : -90);
         break;
       default:
         return;

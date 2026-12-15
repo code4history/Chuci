@@ -18,8 +18,13 @@ export declare class CcSwiper extends ChuciElement {
     private readonly thumbnailSources;
     private readonly pendingThumbnails;
     private readonly thumbnailTargets;
-    private stopHostPropagation;
+    /** Autoplay stopped by the pause button (until the play button is pressed). */
+    private autoplayStoppedByUser;
+    private hovered;
+    private focused;
     static get observedAttributes(): string[];
+    /** `auto-thumbnail="false"` turns off cached and generated thumbnails. */
+    get autoThumbnail(): boolean;
     get hasThumb(): boolean;
     get autoplay(): boolean;
     get items(): MediaItem[];
@@ -53,6 +58,7 @@ export declare class CcSwiper extends ChuciElement {
     private drawDrag;
     private setPanelPosition;
     private updateChrome;
+    private updateAutoplayControl;
     private cancelTransitionEnd;
     private moveTo;
     private step;
@@ -84,11 +90,21 @@ export declare class CcViewer extends ChuciElement {
     private gestures?;
     private debugTimer?;
     private previousFocus?;
+    private savedOverflow?;
     get index(): number;
-    open(items: MediaItem[], index: number, opts?: {
+    open(items: MediaItemInput[], index?: number, opts?: {
         loop?: boolean;
     }): void;
     close(): void;
+    /** Keep the page behind the modal viewer from scrolling (wheel, PageDown, Space, ...). */
+    private lockScroll;
+    private unlockScroll;
+    private tabbables;
+    /** Keep Tab and Shift+Tab inside the viewer while it is open. */
+    private trapTab;
+    /** Bring focus back if it escapes the modal viewer (e.g. leaving an embedded iframe). */
+    private readonly onFocusIn;
+    private setHelpOpen;
     disconnectedCallback(): void;
     protected firstUpdated(): void;
     protected render(): void;
@@ -125,13 +141,13 @@ export declare abstract class ChuciElement extends HTMLElement {
 
 export declare function escapeCssUrl(value: string): string;
 
-declare interface GenerateOptions {
+export declare interface GenerateOptions {
     maxSize?: number;
     signal?: AbortSignal;
 }
 
 /** Generate a thumbnail with the same initial scene setup used by the viewer. */
-export declare function generateThumbnail(item: MediaItem, opts?: GenerateOptions): Promise<Blob>;
+export declare function generateThumbnail(item: MediaItemInput, opts?: GenerateOptions): Promise<Blob>;
 
 export declare interface MediaItem {
     url: string;
@@ -147,6 +163,12 @@ export declare interface MediaItem {
 }
 
 /**
+ * `cc-viewer.open` と `generateThumbnail` に渡せる形。`url` と `type` のほかは省いてよい。
+ * 省いた項目は `normalizeMediaItem` が既定値（空文字・false）で埋める。
+ */
+export declare type MediaItemInput = Pick<MediaItem, 'url' | 'type'> & Partial<Omit<MediaItem, 'url' | 'type'>>;
+
+/**
  * メディア項目の型と、スライド要素からの読み取り。
  *
  * 読む属性は既存のスライドのものだけ（global-constraints）：
@@ -155,12 +177,16 @@ export declare interface MediaItem {
  */
 export declare type MediaType = 'image' | 'panorama' | 'youtube' | 'video' | '3dmodel' | 'gaussian';
 
+/** 省略のある入力を、既定値で埋めた MediaItem にする。未知の type は image に落とす */
+export declare function normalizeMediaItem(input: MediaItemInput): MediaItem;
+
 /**
  * スライド要素からメディア項目を読み取る。
  *
  * - `image-type` は既知の 6 種類以外を `image` に落とす（今と同じ）。
  * - `fit-to-container` と `debug-mode` は属性の有無で判定する（値が空文字でも true）。
- * - `show-texture` は属性がなければ undefined、値が 'false' のときだけ false、それ以外は true。
+ * - `show-texture` は属性がなければ undefined、値が 'true' のときだけ true、それ以外は false
+ *   （1.0.3 と同じ解釈）。
  * - 任意項目（material-url / camera-position / camera-target）は属性がなければ undefined。
  */
 export declare function readMediaItem(el: Element): MediaItem;
@@ -168,13 +194,6 @@ export declare function readMediaItem(el: Element): MediaItem;
 export declare const THUMBNAIL_GENERATOR_VERSION = 4;
 
 export { }
-
-
-declare global {
-    interface HTMLElementTagNameMap {
-        "cc-viewer": CcViewer;
-    }
-}
 
 
 declare global {
@@ -187,5 +206,12 @@ declare global {
 declare global {
     interface HTMLElementTagNameMap {
         'cc-swiper-slide': CcSwiperSlide;
+    }
+}
+
+
+declare global {
+    interface HTMLElementTagNameMap {
+        "cc-viewer": CcViewer;
     }
 }

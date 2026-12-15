@@ -9,13 +9,20 @@ export function containSize(
   return { width: boxH * aspect, height: boxH };
 }
 
+/**
+ * media を host の中に縦横比を保って収める。maxSize を渡すと、その大きさ（元の解像度）を
+ * 超えて引き伸ばさない。
+ */
 export function observeContainedSize(
   host: HTMLElement,
   media: HTMLElement,
-  aspect: number
+  aspect: number,
+  maxSize?: { width: number; height: number }
 ): () => void {
   const resize = () => {
-    const { width, height } = host.getBoundingClientRect();
+    const rect = host.getBoundingClientRect();
+    const width = maxSize ? Math.min(rect.width, maxSize.width) : rect.width;
+    const height = maxSize ? Math.min(rect.height, maxSize.height) : rect.height;
     const size = containSize(width, height, aspect);
     media.style.width = `${size.width}px`;
     media.style.height = `${size.height}px`;

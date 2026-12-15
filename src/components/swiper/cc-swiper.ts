@@ -30,6 +30,22 @@ interface DragState {
   positions?: number[];
 }
 
+/** 自動送りは、利用者が動きを減らす設定にしていれば始めない */
+function prefersReducedMotion(): boolean {
+  return (
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+function isFocusVisible(element: Element): boolean {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true; // :focus-visible を解せない環境では、フォーカスがあれば止める
+  }
+}
+
 export class CcSwiper extends ChuciElement {
   private static activeViewerOwner: CcSwiper | undefined;
   private static readonly handledViewerCloseEvents = new WeakSet<Event>();
@@ -52,10 +68,17 @@ export class CcSwiper extends ChuciElement {
     key: string; controller: AbortController; generate: boolean
   }>();
   private readonly thumbnailTargets = new WeakMap<HTMLImageElement, { slide: Element; key: string }>();
-  private stopHostPropagation = (event: Event) => event.stopPropagation();
+  /** Autoplay stopped by the pause button (until the play button is pressed). */
+  private autoplayStoppedByUser = false;
+  private hovered = false;
+  private focused = false;
 
   static get observedAttributes() {
-    return ["has-thumb", "autoplay"];
+    return ["has-thumb", "autoplay", "auto-thumbnail"];
+  }
+  /** `auto-thumbnail="false"` turns off cached and generated thumbnails. */
+  get autoThumbnail() {
+    return this.getAttribute("auto-thumbnail") !== "false";
   }
   get hasThumb() {
     return this.hasAttribute("has-thumb");
@@ -96,7 +119,13 @@ export class CcSwiper extends ChuciElement {
   protected render() {
     if (!this.isConnected) return;
     this.cleanup();
-    this.tabIndex = 0;
+    // 利用側が付けた tabindex・role・aria-label は上書きしない
+    if (!this.hasAttribute("tabindex")) this.tabIndex = 0;
+    if (!this.hasAttribute("role")) this.setAttribute("role", "region");
+    if (!this.hasAttribute("aria-roledescription"))
+      this.setAttribute("aria-roledescription", "carousel");
+    if (!this.hasAttribute("aria-label") && !this.hasAttribute("aria-labelledby"))
+      this.setAttribute("aria-label", "Media carousel");
     const style = this.css`
       :host { display:block; width:100%; height:100%; --navigation-color:var(--cc-slider-navigation-color,#007aff); }
       #layout { display:flex; flex-direction:column; width:100%; height:100%; background:white; overflow:hidden; }
@@ -116,9 +145,15 @@ export class CcSwiper extends ChuciElement {
       #gallery[hidden], #caption[hidden] { display:none; }
       .gallery-thumb { flex:0 0 min(22%,100px);height:100%;object-fit:cover;opacity:.35;cursor:pointer; }
       .gallery-thumb[aria-current="true"] { opacity:1; }
+      .gallery-thumb:focus-visible, .cc-slide img:focus-visible { outline:3px solid var(--navigation-color); outline-offset:-3px; opacity:1; }
+      :host(:focus-visible) { outline:3px solid var(--navigation-color); outline-offset:-3px; }
+      .autoplay-toggle { position:absolute; z-index:2; left:4px; bottom:4px; width:44px; height:44px; border:0; border-radius:50%; padding:0; background:rgba(0,0,0,.5); color:white; font:16px/1 sans-serif; cursor:pointer; }
+      .autoplay-toggle[hidden] { display:none; }
+      .nav:focus-visible, .autoplay-toggle:focus-visible { outline:3px solid var(--navigation-color); outline-offset:-3px; }
+      .sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
     `;
     this.updateShadowRoot(
-      `${style}<div id="layout"><div id="viewport"><div id="track"></div><button id="previous" class="nav" type="button" aria-label="Previous"></button><button id="next" class="nav" type="button" aria-label="Next"></button></div><div id="caption"></div><div id="gallery" hidden></div></div>`
+      `${style}<div id="layout"><div id="viewport"><div id="track"></div><button id="previous" class="nav" type="button" aria-label="Previous"></button><button id="next" class="nav" type="button" aria-label="Next"></button><button id="autoplay-toggle" class="autoplay-toggle" type="button" hidden></button></div><div id="status" class="sr-only" aria-live="polite" aria-atomic="true"></div><div id="caption"></div><div id="gallery" hidden></div></div>`
     );
     this.buildSlides();
     this.bindEvents();
@@ -138,10 +173,6 @@ export class CcSwiper extends ChuciElement {
     this.observer = undefined;
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
-    for (const name of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "click"])
-      this.removeEventListener(name, this.stopHostPropagation);
-    for (const name of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "click"])
-      this.shadowRoot?.removeEventListener(name, this.stopHostPropagation);
     this.slidesObserver?.disconnect();
     this.slidesObserver = undefined;
   }
@@ -172,7 +203,8 @@ export class CcSwiper extends ChuciElement {
       if (this.thumbnailSources.get(slide)?.key !== key || item.thumbnailUrl) {
         this.thumbnailSources.delete(slide);
       }
-      const memorySrc = item.thumbnailUrl ? null : this.thumbnailQueue.getMemoryUrl(item);
+      const memorySrc =
+        item.thumbnailUrl || !this.autoThumbnail ? null : this.thumbnailQueue.getMemoryUrl(item);
       if (memorySrc) this.thumbnailSources.set(slide, { key, src: memorySrc });
       const src = item.thumbnailUrl || this.thumbnailSources.get(slide)?.src || mediaTypeIcon(item.type);
       const panel = document.createElement("div");
@@ -185,6 +217,10 @@ export class CcSwiper extends ChuciElement {
       image.setAttribute("data-image-type", item.type);
       image.setAttribute("data-index", String(index));
       image.setAttribute("alt", item.caption);
+      // キーボードでも開ける（Enter・Space は onKeyDown が受ける）。tabindex は updateChrome が今のスライドだけ 0 にする
+      image.setAttribute("role", "button");
+      image.setAttribute("aria-label", `Open in viewer: ${item.caption || `slide ${index + 1}`}`);
+      image.tabIndex = -1;
       this.thumbnailTargets.set(image, target);
       panel.append(image);
       track.append(panel);
@@ -194,6 +230,9 @@ export class CcSwiper extends ChuciElement {
         thumb.dataset.thumbIndex = String(index);
         thumb.setAttribute("src", src);
         thumb.setAttribute("alt", item.caption);
+        thumb.setAttribute("role", "button");
+        thumb.setAttribute("aria-label", `Show slide ${index + 1}${item.caption ? `: ${item.caption}` : ""}`);
+        thumb.tabIndex = 0;
         this.thumbnailTargets.set(thumb, target);
         thumb.addEventListener("click", () => this.goTo(index));
         gallery.append(thumb);
@@ -225,7 +264,7 @@ export class CcSwiper extends ChuciElement {
   }
 
   private requestThumbnails(restoreDistant = false): void {
-    if (!this.isConnected) return;
+    if (!this.isConnected || !this.autoThumbnail) return;
     const slides = this.slides;
     const count = slides.length;
     const first = this.index;
@@ -303,22 +342,22 @@ export class CcSwiper extends ChuciElement {
   }
 
   private bindEvents() {
+    const layout = this.query<HTMLDivElement>("#layout");
     const viewport = this.query<HTMLDivElement>("#viewport");
     const prev = this.query<HTMLButtonElement>("#previous");
     const next = this.query<HTMLButtonElement>("#next");
-    if (!viewport) return;
+    const toggle = this.query<HTMLButtonElement>("#autoplay-toggle");
+    if (!viewport || !layout) return;
     const controller = new AbortController();
     this.pointerHandlers = controller;
     const opts = { signal: controller.signal };
-    for (const name of [
-      "pointerdown",
-      "pointermove",
-      "pointerup",
-      "pointercancel",
-      "wheel"
-    ]) {
-      viewport.addEventListener(name, (event) => event.stopPropagation(), opts);
-    }
+    const stop = (event: Event) => event.stopPropagation();
+    // 地図のポップアップの中で使われる。スワイプ・サムネイル列のドラッグで地図が動かないよう、
+    // pointer 系だけは部品の外へ出さない。wheel はスライドの上だけ止める。
+    // click・keydown は止めない（外側の委譲リスナーが反応できるように）
+    for (const name of ["pointerdown", "pointermove", "pointerup", "pointercancel"])
+      layout.addEventListener(name, stop, opts);
+    viewport.addEventListener("wheel", stop, opts);
     viewport.addEventListener(
       "pointerdown",
       (event) => this.onPointerDown(event as PointerEvent),
@@ -342,7 +381,6 @@ export class CcSwiper extends ChuciElement {
       },
       opts
     );
-    viewport.addEventListener("wheel", () => {}, opts);
     prev?.addEventListener(
       "click",
       () => this.step(-1),
@@ -353,20 +391,60 @@ export class CcSwiper extends ChuciElement {
       () => this.step(1),
       opts
     );
+    toggle?.addEventListener("click", () => {
+      this.autoplayStoppedByUser = !this.autoplayStoppedByUser;
+      this.startAutoplay();
+    }, opts);
     this.addEventListener("keydown", this.onKeyDown, opts);
+    // 自動送りは、ポインタが上にある間とフォーカスが中にある間は止める（WCAG 2.2.2）
+    this.addEventListener("pointerenter", (event) => {
+      if ((event as PointerEvent).pointerType !== "mouse") return;
+      this.hovered = true;
+      this.startAutoplay();
+    }, opts);
+    this.addEventListener("pointerleave", () => {
+      this.hovered = false;
+      this.startAutoplay();
+    }, opts);
+    this.addEventListener("focusin", (event) => {
+      // キーボードで入ったフォーカス（:focus-visible）だけで止める。マウスで押したあとや、
+      // ビューアを閉じて戻ったフォーカスでは止めない（閉じたら自動送りを再開する）
+      const target = event.composedPath()[0];
+      if (!(target instanceof Element) || !isFocusVisible(target)) return;
+      this.focused = true;
+      this.startAutoplay();
+    }, opts);
+    this.addEventListener("focusout", (event) => {
+      const to = (event as FocusEvent).relatedTarget as Node | null;
+      if (to && (to === this || this.contains(to) || this.shadowRoot?.contains(to))) return;
+      this.focused = false;
+      this.startAutoplay();
+    }, opts);
     document.addEventListener(
       "cc-viewer-index-change",
       this.onViewerIndexChange as EventListener,
       opts
     );
     document.addEventListener("cc-viewer-close", this.onViewerClose, opts);
-    for (const name of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "click"])
-      this.addEventListener(name, this.stopHostPropagation);
-    for (const name of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "click"])
-      this.shadowRoot?.addEventListener(name, this.stopHostPropagation);
   }
 
   private onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Enter" || event.key === " ") {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const origin = event.composedPath()[0];
+      if (origin instanceof HTMLElement && origin.classList.contains("gallery-thumb")) {
+        event.preventDefault();
+        this.goTo(Number(origin.dataset.thumbIndex));
+      } else if (
+        origin === this ||
+        (origin instanceof HTMLElement && origin.classList.contains("viewer"))
+      ) {
+        // フォーカスした cc-swiper そのもの、または今のスライドで Enter・Space を押すと開く
+        event.preventDefault();
+        void this.openViewer(this.index);
+      }
+      return;
+    }
     if (event.key === "ArrowRight") {
       event.preventDefault();
       this.step(1);
@@ -600,6 +678,37 @@ export class CcSwiper extends ChuciElement {
       if (i === this.index) thumb.setAttribute("aria-current", "true");
       else thumb.removeAttribute("aria-current");
     });
+    const current = this.index;
+    this.queryAll<HTMLElement>(".cc-slide").forEach((panel, i) => {
+      const active = i === current;
+      if (active) panel.removeAttribute("aria-hidden");
+      else panel.setAttribute("aria-hidden", "true");
+      const image = panel.querySelector<HTMLElement>(".viewer");
+      if (image) image.tabIndex = active ? 0 : -1;
+    });
+    const status = this.query<HTMLElement>("#status");
+    if (status) {
+      const caption = this.items[current]?.caption ?? "";
+      const text = count ? `Slide ${current + 1} of ${count}${caption ? `: ${caption}` : ""}` : "";
+      if (status.textContent !== text) status.textContent = text;
+    }
+    this.updateAutoplayControl();
+  }
+
+  private updateAutoplayControl() {
+    const toggle = this.query<HTMLButtonElement>("#autoplay-toggle");
+    if (toggle) {
+      toggle.hidden = !this.autoplay || this.items.length < 2;
+      const stopped = this.autoplayStoppedByUser;
+      toggle.textContent = stopped ? "\u25B6" : "\u275A\u275A";
+      toggle.setAttribute("aria-label", stopped ? "Start autoplay" : "Stop autoplay");
+      toggle.setAttribute("aria-pressed", String(stopped));
+    }
+    // 自動で送っている間は読み上げない（WAI-ARIA の carousel の作法）
+    this.query<HTMLElement>("#status")?.setAttribute(
+      "aria-live",
+      this.timer === undefined ? "polite" : "off"
+    );
   }
 
   private cancelTransitionEnd() {
@@ -688,15 +797,26 @@ export class CcSwiper extends ChuciElement {
   pauseAutoplay() {
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
+    this.query<HTMLElement>("#status")?.setAttribute("aria-live", "polite");
   }
   resumeAutoplay() {
     this.startAutoplay();
   }
   private startAutoplay() {
     this.pauseAutoplay();
-    if (this.isConnected && !this.viewerOpen && this.autoplay && this.items.length > 1)
+    if (
+      this.isConnected &&
+      !this.viewerOpen &&
+      this.autoplay &&
+      this.items.length > 1 &&
+      !this.autoplayStoppedByUser &&
+      !this.hovered &&
+      !this.focused &&
+      !prefersReducedMotion()
+    )
       // ドラッグ中は自動送りを見送る（操作中のスワイプを打ち消さない）
       this.timer = setInterval(() => { if (!this.drag) this.step(1); }, FEEL.slideAutoplayMs);
+    this.updateAutoplayControl();
   }
 
   async openViewer(index: number): Promise<void> {

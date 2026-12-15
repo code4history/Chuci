@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { readMediaItem } from '@/core/media-item'
+import { normalizeMediaItem, readMediaItem } from '@/core/media-item'
 import type { MediaType } from '@/core/media-item'
 
 function slide(): Element {
@@ -51,16 +51,23 @@ describe('readMediaItem', () => {
     expect(readMediaItem(el)).toMatchObject({ debugMode: true, fitToContainer: true })
   })
 
-  test('show-texture is true unless the value is exactly "false"', () => {
+  test('show-texture is true only when the value is exactly "true" (same as 1.0.3)', () => {
     const el = slide()
     el.setAttribute('show-texture', '')
-    expect(readMediaItem(el).showTexture).toBe(true)
+    expect(readMediaItem(el).showTexture).toBe(false)
     el.setAttribute('show-texture', 'true')
     expect(readMediaItem(el).showTexture).toBe(true)
-    el.setAttribute('show-texture', 'FALSE')
-    expect(readMediaItem(el).showTexture).toBe(true)
+    el.setAttribute('show-texture', 'TRUE')
+    expect(readMediaItem(el).showTexture).toBe(false)
     el.setAttribute('show-texture', 'false')
     expect(readMediaItem(el).showTexture).toBe(false)
+  })
+
+  test('normalizeMediaItem fills omitted fields with defaults', () => {
+    expect(normalizeMediaItem({ url: 'a.jpg', type: 'image', caption: 'A' })).toEqual({
+      url: 'a.jpg', type: 'image', caption: 'A', thumbnailUrl: '', fitToContainer: false, debugMode: false
+    })
+    expect(normalizeMediaItem({ url: 'a.jpg', type: 'unknown' as never }).type).toBe('image')
   })
 
   test('optional fields stay undefined when the attributes are absent', () => {

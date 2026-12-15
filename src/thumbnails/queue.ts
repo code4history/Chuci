@@ -6,6 +6,7 @@ import {
   DEFAULT_THUMBNAIL_SIZE,
   generateThumbnail,
   youtubeThumbnailUrl,
+  type GenerateOptions,
 } from "./generate";
 
 export const THUMBNAIL_MEMORY_CACHE_ENTRIES = 50;
@@ -14,7 +15,7 @@ export const THUMBNAIL_IDLE_TIMEOUT_MS = 30_000;
 /** A task is abandoned after this long even while data keeps arriving. */
 export const THUMBNAIL_TASK_TIMEOUT_MS = 180_000;
 
-type Generator = typeof generateThumbnail;
+type Generator = (item: MediaItem, opts?: GenerateOptions) => Promise<Blob>;
 type Waiter = (value: string | null) => void;
 type Task = {
   item: MediaItem;

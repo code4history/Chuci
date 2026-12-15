@@ -55,6 +55,14 @@ export function renderCaptionBar(
   onJump: (i: number) => void,
   mode: 'slider' | 'viewer'
 ): void {
+  // 作り直す前に、点にあったフォーカスを覚えておく（押した点からフォーカスを失わせない）
+  const root = host.getRootNode() as Document | ShadowRoot
+  const active = root.activeElement
+  const focusedDot =
+    active instanceof HTMLElement && active.classList.contains('cc-bar-dot') && host.contains(active)
+      ? Number(active.dataset.index)
+      : -1
+
   host.replaceChildren()
   if (!model.showBar) return
 
@@ -78,6 +86,7 @@ export function renderCaptionBar(
       const dot = document.createElement('button')
       dot.type = 'button'
       dot.className = 'cc-bar-dot'
+      dot.dataset.index = String(i)
       dot.setAttribute('aria-label', `Slide ${i + 1}`)
       if (i === index) dot.setAttribute('aria-current', 'true')
       dot.addEventListener('click', () => onJump(i))
@@ -87,6 +96,11 @@ export function renderCaptionBar(
 
   bar.append(captionEl, indicatorEl)
   host.appendChild(bar)
+
+  if (focusedDot >= 0) {
+    const dot = indicatorEl.querySelector<HTMLButtonElement>(`.cc-bar-dot[data-index="${focusedDot}"]`)
+    dot?.focus({ preventScroll: true })
+  }
 }
 
 /** 帯の CSS。`.cc-bar` 以下のクラス名は renderCaptionBar が作る構造に合わせる */
@@ -116,25 +130,39 @@ export const captionBarStyles = `
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0;
 }
 .cc-bar-counter {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* 当たり判定は 24px 四方（WCAG 2.5.8）。見た目の点は ::before の 8px */
 .cc-bar-dot {
-  width: 8px;
-  height: 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   border-radius: 50%;
   /* button の既定の文字色（黒）ではなく、帯の文字色を受け継ぐ。スライダーは自前で主題色を指定する */
   color: inherit;
-  background: currentColor;
-  opacity: 0.35;
+  background: transparent;
   cursor: pointer;
 }
-.cc-bar-dot[aria-current='true'] {
+.cc-bar-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+}
+.cc-bar-dot[aria-current='true']::before {
   opacity: 1;
+}
+.cc-bar-dot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 `

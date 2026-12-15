@@ -24,6 +24,10 @@ export interface MediaRenderer {
   /** Release resources even if mount has not settled yet. */
   unmount(): void;
   resetView?(): void;
+  /** Zoom around the center of the view (keyboard and toolbar). */
+  zoomBy?(factor: number): void;
+  /** Rotate the media by a multiple of 90 degrees (keyboard and toolbar). */
+  rotateBy?(degrees: number): void;
   /** Supply applicable entries in order: camera, target, field of view, load state. */
   debugEntries?(): DebugEntry[];
   mediaControls?(): HTMLElement[];

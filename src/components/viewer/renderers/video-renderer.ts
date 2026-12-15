@@ -29,10 +29,14 @@ export class VideoRenderer implements MediaRenderer {
 
       const fit = () => {
         if (!video.videoWidth || !video.videoHeight) return;
+        // fit-to-container のときだけ枠いっぱいまで引き伸ばす。ないときは元の解像度を上限にする（1.0.3 と同じ）
         stopFitting = observeContainedSize(
           host,
           video,
-          video.videoWidth / video.videoHeight
+          video.videoWidth / video.videoHeight,
+          item.fitToContainer
+            ? undefined
+            : { width: video.videoWidth, height: video.videoHeight }
         );
       };
       const loaded = () => {

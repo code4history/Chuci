@@ -73,6 +73,27 @@ describe('renderCaptionBar', () => {
     expect(onJump).toHaveBeenCalledWith(2)
   })
 
+  test('a focused dot keeps focus when the bar is rebuilt by its own click', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const rebuild = (index: number) =>
+      renderCaptionBar(host, model({ indicator: 'dots' }), index, 3, rebuild, 'slider')
+    rebuild(0)
+    const dot = host.querySelectorAll<HTMLButtonElement>('button')[2]
+    dot.focus()
+    dot.click()
+    const active = document.activeElement as HTMLElement
+    expect(active.classList.contains('cc-bar-dot')).toBe(true)
+    expect(active.dataset.index).toBe('2')
+    expect(active.getAttribute('aria-current')).toBe('true')
+    host.remove()
+  })
+
+  test('dots have a 24px hit area while the visible dot stays small', () => {
+    expect(captionBarStyles).toMatch(/\.cc-bar-dot \{[^}]*width: 24px;[^}]*height: 24px;/)
+    expect(captionBarStyles).toMatch(/\.cc-bar-dot::before \{[^}]*width: 8px;/)
+  })
+
   test('dots are buttons with an aria-label and the current one is marked', () => {
     const host = document.createElement('div')
     renderCaptionBar(host, model({ indicator: 'dots' }), 1, 3, () => {}, 'slider')

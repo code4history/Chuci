@@ -48,6 +48,8 @@ describe("video and YouTube renderers", () => {
       "https://www.youtube.com/embed/abc123XYZ"
     );
     expect(iframe.hasAttribute("allowfullscreen")).toBe(true);
+    expect(iframe.getAttribute("referrerpolicy")).toBe("strict-origin-when-cross-origin");
+    expect(iframe.getAttribute("allow")).toContain("encrypted-media");
     expect(iframe.style.width).toBe("1000px");
     expect(iframe.style.height).toBe("562.5px");
     expect(root.querySelector<HTMLElement>(".spinner")!.hidden).toBe(false);
@@ -114,6 +116,26 @@ describe("video and YouTube renderers", () => {
     viewer.close();
     expect(video.hasAttribute("src")).toBe(false);
     expect(video.isConnected).toBe(false);
+  });
+
+  test("video is not enlarged past its resolution unless fit-to-container is set", async () => {
+    for (const [fit, expected] of [[false, ["320px", "240px"]], [true, ["1000px", "750px"]]] as const) {
+      const host = mountHost();
+      const renderer = await createRenderer("video");
+      const media = { ...item("video", "/small.mp4"), fitToContainer: fit };
+      void renderer.mount(host, media, {
+        signal: new AbortController().signal,
+        reportInteraction: vi.fn(),
+        reportError: vi.fn(),
+        requestDebugRefresh: vi.fn()
+      }).catch(() => {});
+      const video = host.querySelector("video")!;
+      Object.defineProperties(video, { videoWidth: { value: 320 }, videoHeight: { value: 240 } });
+      video.dispatchEvent(new Event("loadedmetadata"));
+      expect([video.style.width, video.style.height]).toEqual(expected);
+      renderer.unmount();
+      host.remove();
+    }
   });
 
   test("shows the common error when a video fails after its first frame loads", async () => {

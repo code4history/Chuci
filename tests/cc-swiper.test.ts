@@ -176,19 +176,141 @@ describe("CcSwiper", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  test("pointer, wheel, and click from controls do not reach the map", () => {
+  test("pointer events from controls stay inside; click and wheel outside the slides reach outer listeners", () => {
     const outer = document.createElement("div");
-    const listener = vi.fn();
+    const pointer = vi.fn();
+    const delegated = vi.fn();
     document.body.append(outer);
     const el = makeSwiper(2, { "has-thumb": "" });
     outer.append(el);
-    for (const name of ["pointerdown", "wheel", "click"])
-      outer.addEventListener(name, listener);
+    outer.addEventListener("pointerdown", pointer);
+    outer.addEventListener("click", delegated);
+    outer.addEventListener("wheel", delegated);
     const thumb = el.shadowRoot!.querySelector<HTMLElement>(".gallery-thumb")!;
     thumb.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    expect(pointer).not.toHaveBeenCalled();
     thumb.dispatchEvent(new WheelEvent("wheel", { bubbles: true, composed: true }));
     thumb.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
-    expect(listener).not.toHaveBeenCalled();
+    expect(delegated).toHaveBeenCalledTimes(2);
+    // スライドの上の wheel は止める（地図の拡大縮小と取り合わない）
+    el.shadowRoot!.querySelector("#viewport")!.dispatchEvent(
+      new WheelEvent("wheel", { bubbles: true, composed: true })
+    );
+    expect(delegated).toHaveBeenCalledTimes(2);
+  });
+
+  test("keyboard: Enter and Space on the focused carousel open the current slide", async () => {
+    const open = stubViewerOpen();
+    const el = makeSwiper(3);
+    el.goTo(1, { animate: false });
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(open).toHaveBeenCalledWith(expect.any(Array), 1, { loop: true });
+    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    el.dispatchEvent(space);
+    expect(space.defaultPrevented).toBe(true);
+  });
+
+  test("Enter on a thumbnail selects it; buttons keep their own Enter", () => {
+    const open = stubViewerOpen();
+    const el = makeSwiper(3, { "has-thumb": "" });
+    const thumbs = el.shadowRoot!.querySelectorAll<HTMLElement>(".gallery-thumb");
+    expect(thumbs[2].tabIndex).toBe(0);
+    expect(thumbs[2].getAttribute("role")).toBe("button");
+    expect(thumbs[2].getAttribute("aria-label")).toBe("Show slide 3: Caption 2");
+    thumbs[2].dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true, cancelable: true }));
+    expect(el.index).toBe(2);
+    const next = el.shadowRoot!.querySelector<HTMLElement>("#next")!;
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true, cancelable: true });
+    next.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  test("carousel semantics: region, live status, and only the current slide is tabbable", () => {
+    const el = makeSwiper(3);
+    expect(el.getAttribute("role")).toBe("region");
+    expect(el.getAttribute("aria-roledescription")).toBe("carousel");
+    expect(el.getAttribute("aria-label")).toBeTruthy();
+    expect(el.tabIndex).toBe(0);
+    const status = el.shadowRoot!.querySelector("#status")!;
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    expect(status.textContent).toBe("Slide 1 of 3: <img src=x onerror=1>");
+    el.goTo(2, { animate: false });
+    expect(status.textContent).toBe("Slide 3 of 3: Caption 2");
+    const images = Array.from(el.shadowRoot!.querySelectorAll<HTMLElement>(".viewer"));
+    expect(images.map((image) => image.tabIndex)).toEqual([-1, -1, 0]);
+    expect(images[2].getAttribute("role")).toBe("button");
+    expect(images[2].closest(".cc-slide")!.hasAttribute("aria-hidden")).toBe(false);
+    expect(images[0].closest(".cc-slide")!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  test("does not overwrite tabindex, role, or aria-label set by the page", () => {
+    const el = makeSwiper(2, { tabindex: "-1", role: "group", "aria-label": "Photos" });
+    expect(el.getAttribute("tabindex")).toBe("-1");
+    expect(el.getAttribute("role")).toBe("group");
+    expect(el.getAttribute("aria-label")).toBe("Photos");
+  });
+
+  test("autoplay stops on hover, focus, the stop button, and reduced motion", () => {
+    vi.useFakeTimers();
+    const el = makeSwiper(3, { autoplay: "" });
+    const status = el.shadowRoot!.querySelector("#status")!;
+    expect(status.getAttribute("aria-live")).toBe("off");
+    el.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+    vi.advanceTimersByTime(5000);
+    expect(el.index).toBe(0);
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    el.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+    vi.advanceTimersByTime(5000);
+    expect(el.index).toBe(1);
+
+    // マウスで押したあとのフォーカス（:focus-visible でない）では止めない
+    el.dispatchEvent(new FocusEvent("focusin"));
+    vi.advanceTimersByTime(5000);
+    expect(el.index).toBe(2);
+    // キーボードのフォーカス（:focus-visible）では止める
+    const matches = el.matches.bind(el);
+    vi.spyOn(el, "matches").mockImplementation((selector: string) =>
+      selector === ":focus-visible" || matches(selector)
+    );
+    el.dispatchEvent(new FocusEvent("focusin"));
+    vi.advanceTimersByTime(5000);
+    expect(el.index).toBe(2);
+    el.dispatchEvent(new FocusEvent("focusout"));
+
+    const toggle = el.shadowRoot!.querySelector<HTMLButtonElement>("#autoplay-toggle")!;
+    expect(toggle.hidden).toBe(false);
+    expect(toggle.getAttribute("aria-label")).toBe("Stop autoplay");
+    toggle.click();
+    expect(toggle.getAttribute("aria-label")).toBe("Start autoplay");
+    vi.advanceTimersByTime(10000);
+    expect(el.index).toBe(2);
+    toggle.click();
+    vi.advanceTimersByTime(5000);
+    expect(el.index).toBe(0);
+
+    const matchMedia = vi.fn(() => ({ matches: true }));
+    vi.stubGlobal("matchMedia", matchMedia);
+    try {
+      const reduced = makeSwiper(3, { autoplay: "" });
+      vi.advanceTimersByTime(10000);
+      expect(reduced.index).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('auto-thumbnail="false" never requests generated or cached thumbnails', async () => {
+    const { sharedThumbnailQueue } = await import("../src/thumbnails/queue");
+    const request = vi.spyOn(sharedThumbnailQueue, "request");
+    const cached = vi.spyOn(sharedThumbnailQueue, "getCachedUrl");
+    makeSwiper(3, { "auto-thumbnail": "false" });
+    expect(request).not.toHaveBeenCalled();
+    expect(cached).not.toHaveBeenCalled();
+    request.mockRestore();
+    cached.mockRestore();
   });
 
   test("autoplay advances every 5000 ms and pauses while viewer open", async () => {

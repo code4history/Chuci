@@ -349,7 +349,7 @@ describe("cc-viewer", () => {
     expect(button.isConnected).toBe(false);
   });
 
-  test("dims only previous, next and close when the caption bar is hidden", async () => {
+  test("dims only previous, next, close and help to .6 when the caption bar is hidden", async () => {
     vi.useFakeTimers();
     const button = document.createElement("button");
     createRenderer.mockResolvedValueOnce({ ...fakeRenderer(), mediaControls: () => [button] });
@@ -359,12 +359,109 @@ describe("cc-viewer", () => {
 
     expect(el(".caption").hidden).toBe(true);
     const selector = el("style").textContent!
-      .match(/([^{}]+)\{\s*opacity:\s*\.25;\s*\}/)?.[1].trim();
+      .match(/([^{}]+)\{\s*opacity:\s*\.6;\s*\}/)?.[1].trim();
     expect(selector).toBeDefined();
     expect([...root.querySelectorAll(selector!)]).toEqual([
-      el(".nav-prev"), el(".nav-next"), el(".nav-close")
+      el(".nav-help"), el(".nav-prev"), el(".nav-next"), el(".nav-close")
     ]);
     expect(button.isConnected).toBe(true);
+  });
+
+  test("rejects the 1.x open(url, type, attributes) call with a clear error", () => {
+    const legacy = viewer.open as unknown as (...args: unknown[]) => void;
+    expect(() => legacy.call(viewer, "photo.jpg", "image", {})).toThrow(/open\(url, type, attributes\) was removed in 2\.0/);
+    expect(el(".backdrop").hidden).not.toBe(false);
+  });
+
+  test("accepts items with only url and type (MediaItemInput)", async () => {
+    viewer.open([{ url: "a.png", type: "image" }], 0);
+    await flush();
+    expect(el(".backdrop").hidden).toBe(false);
+    expect(el(".cc-bar-caption")).toBeNull();
+  });
+
+  test("is a modal dialog that locks page scrolling while open", () => {
+    document.documentElement.style.overflow = "scroll";
+    viewer.open([item], 0);
+    expect(el(".backdrop").getAttribute("role")).toBe("dialog");
+    expect(el(".backdrop").getAttribute("aria-modal")).toBe("true");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(document.body.style.overflow).toBe("hidden");
+    viewer.close();
+    expect(document.documentElement.style.overflow).toBe("scroll");
+    expect(document.body.style.overflow).toBe("");
+    document.documentElement.style.overflow = "";
+  });
+
+  test("Tab and Shift+Tab cycle inside the viewer", async () => {
+    viewer.open([item, item], 0, { loop: true });
+    await flush();
+    const tab = (shiftKey = false) => {
+      const event = new KeyboardEvent("keydown", { key: "Tab", shiftKey, cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const focusables = Array.from(root.querySelectorAll<HTMLElement>("button")).filter(
+      (button) => !button.closest("[hidden]")
+    );
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    last.focus();
+    expect(tab()).toBe(true);
+    expect(root.activeElement).toBe(first);
+    expect(tab(true)).toBe(true);
+    expect(root.activeElement).toBe(last);
+    focusables[1].focus();
+    expect(tab()).toBe(false); // 途中はブラウザの既定の移動に任せる
+  });
+
+  test("focus that escapes to the page is brought back into the viewer", () => {
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    viewer.open([item], 0);
+    outside.focus();
+    expect(root.activeElement).toBe(el(".nav-close"));
+    outside.remove();
+  });
+
+  test("returns focus to the element inside a shadow root that opened it", () => {
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    const opener = document.createElement("button");
+    shadow.append(opener);
+    document.body.append(host);
+    opener.focus();
+    viewer.open([item], 0);
+    viewer.close();
+    expect(shadow.activeElement).toBe(opener);
+    host.remove();
+  });
+
+  test("keyboard zoom, reset, and rotate go to the renderer when it supports them", async () => {
+    const renderer = { ...fakeRenderer(), zoomBy: vi.fn(), resetView: vi.fn(), rotateBy: vi.fn() };
+    createRenderer.mockResolvedValueOnce(renderer);
+    viewer.open([item], 0);
+    await flush();
+    for (const name of ["+", "-", "0", "r", "R", "l", "L"]) key(name);
+    expect(renderer.zoomBy.mock.calls).toEqual([[1.25], [0.8]]);
+    expect(renderer.resetView).toHaveBeenCalledTimes(1);
+    expect(renderer.rotateBy.mock.calls).toEqual([[90], [90], [-90], [-90]]);
+    const ctrl = new KeyboardEvent("keydown", { key: "-", ctrlKey: true, cancelable: true });
+    window.dispatchEvent(ctrl);
+    expect(ctrl.defaultPrevented).toBe(false);
+  });
+
+  test("the help button shows the controls without debug-mode", () => {
+    viewer.open([item], 0);
+    const help = el<HTMLButtonElement>(".nav-help");
+    expect(help.getAttribute("aria-label")).toBeTruthy();
+    expect(help.getAttribute("aria-expanded")).toBe("false");
+    help.click();
+    expect(help.getAttribute("aria-expanded")).toBe("true");
+    expect(el(".help-panel").hidden).toBe(false);
+    expect(el(".help-panel").textContent).toContain(CONTROLS_HINT.en);
+    key("?");
+    expect(el(".help-panel").hidden).toBe(true);
   });
 
   test("hides previous and next for a single item even in loop mode", () => {

@@ -60,6 +60,42 @@ describe("zoomAt", () => {
 });
 
 describe("ImageRenderer", () => {
+  test("toolbar buttons zoom, reset, and rotate with a refit for sideways images", async () => {
+    const target = host();
+    const renderer = new ImageRenderer();
+    const mounted = renderer.mount(target, item, context());
+    const image = target.querySelector("img")!;
+    Object.defineProperties(image, {
+      naturalWidth: { value: 1600 },
+      naturalHeight: { value: 800 }
+    });
+    image.dispatchEvent(new Event("load"));
+    await mounted;
+
+    const controls = renderer.mediaControls();
+    const labels = controls.map((button) => button.getAttribute("aria-label"));
+    expect(labels).toEqual(["Zoom in", "Zoom out", "Reset zoom", "Rotate left", "Rotate right"]);
+    const byLabel = (label: string) => controls[labels.indexOf(label)] as HTMLButtonElement;
+
+    byLabel("Zoom in").click();
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(1.25)");
+    byLabel("Reset zoom").click();
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(1)");
+    byLabel("Zoom out").click();
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(0.8)");
+
+    byLabel("Rotate right").click();
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(90deg) scale(1)");
+    // 800x600 の枠に、回した後の外形（縦長 1:2）が収まる大きさ
+    expect(image.style.width).toBe("600px");
+    expect(image.style.height).toBe("300px");
+    byLabel("Rotate left").click();
+    byLabel("Rotate left").click();
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(270deg) scale(1)");
+    renderer.unmount();
+    expect(renderer.mediaControls()).toEqual([]);
+  });
+
   test("initial view fits the natural image size inside the host", async () => {
     const target = host();
     const renderer = new ImageRenderer();
@@ -75,7 +111,7 @@ describe("ImageRenderer", () => {
 
     expect(image.style.width).toBe("800px");
     expect(image.style.height).toBe("400px");
-    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) scale(1)");
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(1)");
     renderer.unmount();
   });
 
@@ -98,7 +134,7 @@ describe("ImageRenderer", () => {
       pointer(target, "pointerdown", { pointerId, pointerType: "mouse", button: 0, clientX: 30, clientY: 15 });
       pointer(target, "pointerup", { pointerId, pointerType: "mouse", button: 0, clientX: 30, clientY: 15 });
     }
-    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) scale(1)");
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(1)");
     renderer.unmount();
   });
 
@@ -118,7 +154,7 @@ describe("ImageRenderer", () => {
     pointer(target, "pointermove", { pointerId: 1, pointerType: "mouse", buttons: 1, clientX: 30, clientY: 15 });
 
     expect(ctx.reportInteraction).toHaveBeenCalledOnce();
-    expect(image.style.transform).toBe("translate3d(30px, 15px, 0) scale(1)");
+    expect(image.style.transform).toBe("translate3d(30px, 15px, 0) rotate(0deg) scale(1)");
     renderer.unmount();
   });
 
@@ -140,14 +176,14 @@ describe("ImageRenderer", () => {
 
     try {
       target.dispatchEvent(new WheelEvent("wheel", { deltaY, clientX: 400, clientY: 300 }));
-      expect(image.style.transform).toBe(`translate3d(0px, 0px, 0) scale(${limit})`);
+      expect(image.style.transform).toBe(`translate3d(0px, 0px, 0) rotate(0deg) scale(${limit})`);
       pointer(target, "pointerdown", { pointerId: 1, pointerType: "touch", clientX: 60, clientY: 100 });
       pointer(target, "pointerdown", { pointerId: 2, pointerType: "touch", clientX: 140, clientY: 100 });
       pointer(target, "pointermove", { pointerId: 1, pointerType: "touch", clientX: 60 + dx, clientY: 100 });
       pointer(target, "pointermove", { pointerId: 2, pointerType: "touch", clientX: 140 + dx, clientY: 100 });
       vi.advanceTimersToNextFrame();
 
-      expect(image.style.transform).toBe(`translate3d(${dx * FEEL.panSpeed}px, 0px, 0) scale(${limit})`);
+      expect(image.style.transform).toBe(`translate3d(${dx * FEEL.panSpeed}px, 0px, 0) rotate(0deg) scale(${limit})`);
     } finally {
       renderer.unmount();
     }
