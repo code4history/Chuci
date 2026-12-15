@@ -20,12 +20,30 @@ gsplat・A-Frame は使用しません。
 
 カルーセルのコンテナです。2 件以上でループし、常に 1 件ずつスナップします。
 自動送りは 5 秒間隔で、このカルーセルのビューアを開いている間は停止し、
-閉じるとビューアで最後に選んだ項目から再開します。
+閉じるとビューアで最後に選んだ項目から再開します。ポインタが上にある間と
+フォーカスが中にある間も止まり、OS で動きを減らす設定にしていれば始まりません。
+左下の停止・再開ボタンでも止められます。
 
 **属性:**
 
 - `has-thumb`: 点の列の代わりにサムネイルギャラリーを表示。
 - `autoplay`: 自動送りを有効化。
+- `auto-thumbnail="false"`: `thumbnail-url` のないスライドで、保存済みサムネイルの
+  読み出しと生成をしない（種類のアイコンを表示）。
+
+**キーボードとアクセシビリティ:**
+
+- カルーセルはフォーカスでき（利用側が `tabindex` を付けていなければ `tabindex="0"`）、
+  `role="region"`・`aria-roledescription="carousel"` として伝わります。名前は
+  `aria-label` で付けてください。なければ "Media carousel" を使います。
+- 左右矢印キーで前後へ送ります。カルーセルそのもの、または今のスライドで Enter・
+  Space を押すとビューアが開きます。今のスライドとサムネイルは Tab で辿れ、
+  サムネイルで Enter・Space を押すとそのスライドへ移ります。
+- 今のスライドは読み上げ（aria-live="polite"）で知らせます。自動送り中は知らせません。
+- 部品の中の pointer 系イベント（`pointerdown`・`pointermove`・`pointerup`・
+  `pointercancel`）は外へ伝えず、スライドの上の `wheel` も伝えません（地図の
+  ポップアップの中でスワイプしても地図が動かないように）。`click` とキー操作は
+  通常どおり伝わります。
 
 **プロパティ:**
 
@@ -39,7 +57,8 @@ gsplat・A-Frame は使用しません。
 - `goTo(index: number, opts?: { animate?: boolean })`: 0 始まりのスライド番号へ移動。
 - `openViewer(index: number): Promise<void>`: 0 始まりのスライド番号で全画面ビューアを開く。
 - `pauseAutoplay()`: 自動送りのタイマーを停止。
-- `resumeAutoplay()`: `autoplay` 属性がある場合に自動送りを再開。
+- `resumeAutoplay()`: `autoplay` 属性があり、ほかに止める理由（ポインタ・フォーカス・
+  停止ボタン・動きを減らす設定・開いているビューア）がなければ自動送りを再開。
 
 **イベント:**
 
@@ -59,8 +78,8 @@ gsplat・A-Frame は使用しません。
 | `material-url` | `3dmodel` の MTL マテリアル URL。 |
 | `camera-position` | `3dmodel`・`gaussian` の初期カメラ位置（`"x,y,z"`）。 |
 | `camera-target` | `3dmodel`・`gaussian` の初期注視点（`"x,y,z"`）。 |
-| `show-texture` | `"false"` で 3D モデルのテクスチャを隠し、それ以外では表示。ビューアを開いたときにも設定を反映。 |
-| `fit-to-container` | 真偽属性。3D モデル全体を領域に収める。明示したカメラ位置・注視点を優先。 |
+| `show-texture` | 3D モデルのテクスチャ。属性がない・`"true"` なら表示、それ以外（`""`・`"false"` など）は非表示（1.0.3 と同じ）。ビューアを開いたときにも設定を反映。 |
+| `fit-to-container` | 真偽属性。3D モデル全体を領域に収める（明示したカメラ位置・注視点を優先）。`video` では枠いっぱいまで拡大し、属性がなければ元の解像度より大きくしない。 |
 | `debug-mode` | 真偽属性。共通のデバッグ欄を表示。3D メディアでは視点・読み込み状態なども表示。 |
 
 `fit-to-container` と `debug-mode` は、値が空でも属性が存在すれば有効です。
@@ -78,7 +97,7 @@ Gaussian の `camera-position`・`camera-target` と、3D モデルの
 
 **メソッド:**
 
-- `open(items: MediaItem[], index: number, opts?: { loop?: boolean })`: メディア一覧を 0 始まりの番号で開く。
+- `open(items: MediaItemInput[], index?: number, opts?: { loop?: boolean })`: メディア一覧を 0 始まりの番号で開く。各項目は `url` と `type` が必須で、ほかは省略可。配列以外（1.x の `open(url, type, attributes)` の形など）を渡すと `TypeError` を投げる。
 - `close()`: ビューアを閉じ、可能な場合は元のフォーカスへ戻す。
 
 **イベント:**
@@ -87,15 +106,32 @@ Gaussian の `camera-position`・`camera-target` と、3D モデルの
   - `detail.index`: 現在の 0 始まりの項目番号。
 - `cc-viewer-close`: ビューアを閉じたときに発火。
 
-番号変更イベントはどちらもバブルし、Shadow DOM の境界も越えます。ビューアは
-左右矢印キーで前後へ移動し、Escape で閉じます。スワイプによる前後移動はなく、
-ボタンとキーボードを使います。
+番号変更イベントはどちらもバブルし、Shadow DOM の境界も越えます。スワイプに
+よる前後移動はなく、ボタンとキーボードを使います。
+
+ビューアはモーダルのダイアログ（`aria-modal="true"`）です。開いている間は Tab・
+Shift+Tab がビューアの中で循環し、裏のページはスクロールしません。閉じると開いた
+元の要素へフォーカスを戻します。
+
+| キー | 操作 |
+|---|---|
+| 左・右矢印 | 前・次の項目 |
+| Escape | 閉じる |
+| `?` | 操作の説明を出す・隠す |
+| `+`・`-` | 拡大・縮小（画像） |
+| `0` | 元の大きさと位置に戻す（画像。3D メディアでは視点を戻す） |
+| `L`・`R` | 左・右へ 90° 回転（画像） |
+
+画像ビューアは右上に拡大・縮小・元の大きさ・左回転・右回転のボタンも出します。
+左上の「?」ボタンでポインタとキーボードの操作の説明を出します。
 
 ### メディア項目の補助 API
 
 `readMediaItem(element: Element): MediaItem` は、スライドを
 `cc-viewer.open` と `generateThumbnail` が使うオブジェクトへ変換します。
-TypeScript の `MediaItem`・`MediaType` 型も `@c4h/chuci` から公開しています。
+`normalizeMediaItem(input: MediaItemInput): MediaItem` は省いた項目を既定値で
+埋めます。TypeScript の `MediaItem`・`MediaItemInput`・`MediaType`・
+`GenerateOptions` 型も `@c4h/chuci` から公開しています。
 
 ## 2.0 への移行
 
@@ -115,10 +151,13 @@ viewer.js・gsplat・A-Frame の CDN はなくなり、three.js は同梱です�
 
 ### JavaScript で直接ビューアを操作する場合
 
-旧来の URL・種類・属性を渡す呼び出しを `MediaItem[]` に変え、最初の番号を別の
-引数として渡します。
+旧来の URL・種類・属性を渡す呼び出しをメディア項目の配列に変え、最初の番号を
+別の引数として渡します。必須は `url` と `type` だけです。旧来の呼び出しは
+`TypeError` になります。
 
-```javascript
+```typescript
+import type { MediaItemInput } from '@c4h/chuci';
+
 // 旧
 const swiper = document.querySelector('cc-swiper');
 const viewer = document.querySelector('cc-viewer');
@@ -127,7 +166,7 @@ viewer.open('photo.jpg', 'image', { caption: '写真' });
 viewer.setCurrentSlideIndex(0);
 
 // 新
-const items = [
+const items: MediaItemInput[] = [
   { url: 'photo.jpg', type: 'image', caption: '写真' },
   { url: 'next.jpg', type: 'image', caption: '次の写真' }
 ];
@@ -149,6 +188,34 @@ document.addEventListener('cc-viewer-index-change', (event) => {
 
 以前のメディア別 `cc-viewer-*` 要素はありません。直接操作にも単一の `cc-viewer`
 を使います。
+
+### ほかに確かめること
+
+- **イベント。** メディア別ビューアが出していた `close`・`navigate-prev`・
+  `navigate-next` は出ません。`cc-viewer-close` と `cc-viewer-index-change`
+  （`detail.index`）を使ってください。
+- **CSS 変数。** `--cc-viewer-z-index-each` と Swiper の `--swiper-*`
+  （`--swiper-theme-color`・`--swiper-navigation-color`・`--swiper-navigation-size`
+  など）は読みません。`--cc-viewer-z-index` と `--cc-slider-theme-color`・
+  `--cc-slider-navigation-color` を使ってください。
+- **サムネイルの自動生成。** `thumbnail-url` のないスライドは、生成したサムネイルを
+  表示します。元メディアを fetch し（配信元に CORS の許可が要る）、IndexedDB の
+  `chuci-thumbnails` に最大 50 MB 保存し、YouTube は `https://i.ytimg.com` から
+  取得します。止めるには `cc-swiper` に `auto-thumbnail="false"` を付けます。
+- **イベントの伝播。** `cc-swiper` は pointer 系のイベントを部品の外へ、`wheel` を
+  スライドの外へ伝えません。外側の `pointerdown` などのリスナーには届きません。
+  `click` とキー操作のリスナーはそのまま動きます。
+- **アクセシビリティの属性。** `cc-swiper` は、利用側が付けていなければ
+  `tabindex="0"`・`role="region"`・`aria-roledescription="carousel"`・
+  `aria-label` を自分に付けます。
+- **公開する型。** `CcViewerBase`・`CcViewerImage`・`CcViewerPanorama`・
+  `CcViewerYoutube`・`CcViewerVideo`・`CcViewer3DModel`・`CcViewerGaussian` は
+  公開しなくなりました。
+- **大きさと動作環境。** three.js と Spark を内包するため、UMD は約 3.3 MB です
+  （1.0.3 は約 0.90 MB）。パノラマの表示には WebGL 2 が要ります。three.js と
+  Spark は `dependencies` に載せていません。
+- **`show-texture` と動画の `fit-to-container`** は 1.0.3 と同じ読み方です
+  （上の属性の表を参照）。
 
 ## 使用例
 
@@ -293,9 +360,11 @@ YouTube の公開サムネイルを CORS などで取得できない場合は、
 | ホイール・ピンチ | カーソル・指の位置を中心に拡大縮小 | 寄る・引く | 視野角を変更 |
 | 2 本指ドラッグ・右ドラッグ | 移動 | 画面に平行に移動 | 操作なし |
 | ダブルクリック・ダブルタップ | 初期表示に戻る | 初期カメラに戻る | 初期の向きに戻る |
+| ボタン・キー | 拡大縮小・元の大きさ・回転（`+` `-` `0` `L` `R`） | 視点を戻す（`0`） | 向きを戻す（`0`） |
 
-閉じるボタンは右上、前後ボタンは左右の端にあります。読み込み中のスピナーと
-エラー欄は全メディアで共通です。`debug-mode` のデバッグ欄は左上に表示します。
+閉じるボタンは右上、前後ボタンは左右の端、「?」（操作の説明）ボタンは左上に
+あります。読み込み中のスピナーとエラー欄は全メディアで共通です。`debug-mode` の
+デバッグ欄は「?」ボタンの下に表示します。
 
 ## キャプションとインジケーターの規則
 
@@ -312,7 +381,7 @@ YouTube の公開サムネイルを CORS などで取得できない場合は、
 
 - キャプションは省略せずに折り返します。8 件を超える場合は点の列の代わりに `n / N` を使います。
 - 開いたときと前後へ移ったときに帯を表示します。
-- コンテンツに重ねる操作帯では、コンテンツへの操作で帯を隠します。操作がない場合も 3 秒後に隠します。ドラッグを伴わないタップまたはマウスの移動で再表示します。前後・閉じるボタンは薄くなりますが操作できます。
+- コンテンツに重ねる操作帯では、コンテンツへの操作で帯を隠します。操作がない場合も 3 秒後に隠します。ドラッグを伴わないタップまたはマウスの移動で再表示します。前後・閉じる・「?」ボタンは不透明度 0.6 まで薄くなりますが操作できます。
 - 動画ビューアでは、帯がブラウザ標準の再生操作に重ならないよう場所を確保します。
 
 ## スタイリング

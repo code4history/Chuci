@@ -18,15 +18,31 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - `cc-viewer.open(url, type, attributes)` を `open(items, index, { loop })` に変更した。`setSwiper`・`setCurrentSlideIndex` と、基盤の Swiper を返す `cc-swiper.slider` を削除した。`cc-swiper.openViewer` は `openViewer(index)` となり、スライド変更イベントは `slidechange` から `cc-swiper-index-change`（`detail.index`）へ変わった。ビューアの連携には `cc-viewer-index-change`・`cc-viewer-close` を使う。
 - カルーセルと画像・360 度ビューアを自前の実装へ替え、Gaussian の描画を Spark へ移した。これに伴い Swiper・viewer.js・gsplat と A-Frame の CDN 読み込みをなくし、`@sparkjsdev/spark` を追加した。three.js は引き続き使う。
 - `youtube` 種別は YouTube の動画だけを表示する。以前は YouTube と判定できない HTTPS ページもそのまま枠に表示していた。
+- メディア別ビューアが出していたイベント `close`・`navigate-prev`・`navigate-next` は出なくなった。閉じたことは `cc-viewer-close`、前後の移動は `cc-viewer-index-change`（`detail.index`）で受ける。
+- CSS 変数 `--cc-viewer-z-index-each` と、Swiper の `--swiper-*`（`--swiper-theme-color`・`--swiper-navigation-color`・`--swiper-navigation-size` など）は読まなくなった。ビューアの重なり順は `--cc-viewer-z-index`、スライダーの色は `--cc-slider-theme-color`・`--cc-slider-navigation-color` で指定する。
+- `thumbnail-url` を省いたスライドは、サムネイルを自動で作る（元メディアを fetch し、IndexedDB の `chuci-thumbnails` に最大 50 MB 保存。YouTube は `i.ytimg.com` から取得）。1.x はサムネイル画像を表示しなかった。止めるには `cc-swiper` に `auto-thumbnail="false"` を付ける（種類のアイコンを表示する）。
+- `cc-swiper` は、部品の中の `pointerdown`・`pointermove`・`pointerup`・`pointercancel` を外へ伝えない（地図のポップアップの中でスワイプしても地図が動かないように）。スライドの上の `wheel` も伝えない。`click` とキー操作は伝わるので、外側の委譲リスナーはそのまま使える。
+- 公開していた型・クラス `CcViewerBase`・`CcViewerImage`・`CcViewerPanorama`・`CcViewerYoutube`・`CcViewerVideo`・`CcViewer3DModel`・`CcViewerGaussian` を削除した。新たに `MediaItem`・`MediaItemInput`・`MediaType`・`GenerateOptions` を公開する。
+- UMD の大きさが約 0.90 MB から約 3.3 MB になった（three.js と Spark を内包）。パノラマの表示には WebGL 2 が要る。three.js と Spark は `dist/` に内包するので、`dependencies` から外した（利用側で入れる必要はない）。
+- `cc-swiper` は、利用側が付けていなければ `tabindex="0"`・`role="region"`・`aria-roledescription="carousel"`・`aria-label` を自分に付ける。利用側が付けた値は上書きしない。
+- `cc-viewer.open` に 1.x の形（文字列の URL）を渡すと `TypeError` を投げる。
 
 #### 2.0 の追加
 - 元メディアからサムネイルを生成する `generateThumbnail` API を追加。`thumbnail-url` がないスライドでは IndexedDB の保存済みサムネイルを使い、なければ裏で 1 件ずつ生成する。ブラウザ上の作成ツールからも同じ API を呼べる。
+- 画像ビューアに拡大・縮小・元の大きさ・左右回転のボタン（44px）と、キー操作（`+` `-` `0` `L` `R`）を追加（1.x の viewer.js にあった操作）。ビューアに操作の説明を出す「?」ボタンを追加（キー `?`）。
+- キーボードだけで使えるようにした。フォーカスした `cc-swiper` や今のスライドで Enter・Space を押すとビューアが開き、スライド・サムネイルは Tab で辿れる。今のスライドは読み上げで知らせる（自動送り中は知らせない）。
+- ビューアをモーダルにした（`aria-modal="true"`、Tab・Shift+Tab は中で循環、開いている間は裏のページがスクロールしない、閉じると開いた元へフォーカスを戻す）。
+- 自動送りは、ポインタが上にある間・フォーカスが中にある間・OS で「視差効果を減らす」設定のときは止まる。止める・再開するボタンを左下に出す。
+- `cc-viewer.open` と `generateThumbnail` は `url` と `type` だけの項目も受け取る（`MediaItemInput`。足りない項目は既定値で埋める）。
 
 #### 2.0 の修正
 - 送り操作で現在の描画位置からスライドを動かし、画面外のスライドの回り込みを描画しないよう修正。0〜1 枚では前後ボタンを隠し、黒い帯の非選択の点を見やすくした。
 - スライダーを外したときに不要なサムネイル生成を中止し、応答が止まった生成は期限後に次へ進めるよう修正。Gaussian のサムネイルの構図を出力解像度から分離した。
 - Gaussian で `camera-position`・`camera-target` を読むだけでカメラへ適用していなかった問題を修正。
-- 3D メッシュで `show-texture` が開くたびに初期値へ戻っていた問題と、`fit-to-container` が表示へ反映されなかった問題を修正。
+- 3D メッシュで `show-texture` が開くたびに初期値へ戻っていた問題と、`fit-to-container` が表示へ反映されなかった問題を修正。`show-texture` の値の読み方は 1.0.3 と同じ（属性がない・`"true"` なら表示、それ以外は非表示）。
+- 動画の `fit-to-container` を 1.0.3 と同じく効くようにした（あれば枠いっぱいまで拡大、なければ元の解像度より大きくしない）。
+- キャプション帯の点を押してもフォーカスが失われないようにし、当たり判定を 24px 四方に広げた。ビューアのボタンは帯が消えても不透明度 0.6 までしか薄くしない。
+- YouTube の iframe に `referrerpolicy="strict-origin-when-cross-origin"` と `allow` を付けた。
 
 ### English
 
@@ -35,15 +51,31 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - Replaced `cc-viewer.open(url, type, attributes)` with `open(items, index, { loop })`. Removed `setSwiper`, `setCurrentSlideIndex`, and `cc-swiper.slider`, which exposed the underlying Swiper instance. `cc-swiper.openViewer` is now `openViewer(index)`, and the slide-change event is `cc-swiper-index-change` (`detail.index`) instead of `slidechange`. Use `cc-viewer-index-change` and `cc-viewer-close` for viewer integration.
 - Replaced the carousel and image/panorama viewers with Chuci's own implementations and moved Gaussian rendering to Spark. Removed Swiper, viewer.js, gsplat, and the A-Frame CDN dependency; added `@sparkjsdev/spark`. three.js remains in use.
 - The `youtube` type now displays YouTube videos only. Previously it embedded other HTTPS pages directly in the frame.
+- The `close`, `navigate-prev`, and `navigate-next` events of the media-specific viewers are no longer fired. Listen for `cc-viewer-close` and `cc-viewer-index-change` (`detail.index`) instead.
+- The CSS custom properties `--cc-viewer-z-index-each` and Swiper's `--swiper-*` (`--swiper-theme-color`, `--swiper-navigation-color`, `--swiper-navigation-size`, and so on) are no longer read. Use `--cc-viewer-z-index` for the viewer stacking order and `--cc-slider-theme-color` / `--cc-slider-navigation-color` for carousel colors.
+- Slides without `thumbnail-url` now get automatic thumbnails: Chuci fetches the source media, stores results in IndexedDB (`chuci-thumbnails`, up to 50 MB), and fetches YouTube thumbnails from `i.ytimg.com`. 1.x showed no thumbnail image. Add `auto-thumbnail="false"` to `cc-swiper` to turn this off (media-type icons are shown).
+- `cc-swiper` no longer lets `pointerdown`, `pointermove`, `pointerup`, and `pointercancel` from inside the component reach outer elements, so swiping inside a map popup does not pan the map. `wheel` over the slides is also stopped. `click` and keyboard events still propagate, so outer delegated listeners keep working.
+- Removed the exported classes and types `CcViewerBase`, `CcViewerImage`, `CcViewerPanorama`, `CcViewerYoutube`, `CcViewerVideo`, `CcViewer3DModel`, and `CcViewerGaussian`. `MediaItem`, `MediaItemInput`, `MediaType`, and `GenerateOptions` are now exported.
+- The UMD build grew from about 0.90 MB to about 3.3 MB because three.js and Spark are bundled. Panorama viewing requires WebGL 2. Because three.js and Spark are bundled into `dist/`, they were moved out of `dependencies`; you do not need to install them.
+- Unless the page already sets them, `cc-swiper` adds `tabindex="0"`, `role="region"`, `aria-roledescription="carousel"`, and `aria-label` to itself. Values set by the page are kept.
+- Passing the 1.x form (a URL string) to `cc-viewer.open` throws a `TypeError`.
 
 #### 2.0 added
 - Added the `generateThumbnail` API for creating thumbnails from source media. Slides without `thumbnail-url` use cached thumbnails from IndexedDB or generate them sequentially in the background. Browser-based authoring tools can call the same API.
+- Added zoom in, zoom out, reset, and rotate left/right buttons (44 px) and keys (`+` `-` `0` `L` `R`) to the image viewer, restoring the operations that 1.x had through viewer.js. A "?" button (key `?`) shows the controls in the viewer.
+- Keyboard support: Enter or Space on a focused `cc-swiper` or its current slide opens the viewer, and slides and thumbnails are reachable with Tab. The current slide is announced (not during autoplay).
+- The viewer is now modal: `aria-modal="true"`, Tab and Shift+Tab cycle inside it, the page behind it does not scroll, and focus returns to the opener when it closes.
+- Autoplay pauses while the pointer is over the carousel, while focus is inside it, and when the user prefers reduced motion. A stop/start button is shown at the bottom left.
+- `cc-viewer.open` and `generateThumbnail` accept items with only `url` and `type` (`MediaItemInput`); missing fields get default values.
 
 #### 2.0 fixed
 - Slide navigation starts at the current rendered positions and wraps offscreen slides outside the viewport. Navigation arrows are hidden for zero or one slide, and inactive dots are easier to see on the black bar.
 - Removing a carousel cancels thumbnail work that nobody else is waiting for, and a stalled task gives way to the next one after its deadline. Gaussian thumbnail framing stays consistent across output resolutions.
 - Applied Gaussian `camera-position` and `camera-target` to the camera instead of merely reading them.
-- Honored 3D model `show-texture` when reopening the viewer and made `fit-to-container` affect the rendered view.
+- Honored 3D model `show-texture` when reopening the viewer and made `fit-to-container` affect the rendered view. `show-texture` values are read as in 1.0.3: absent or `"true"` shows the texture, any other value hides it.
+- Video `fit-to-container` works as in 1.0.3 again: when present the video fills the frame; otherwise it is not enlarged beyond its resolution.
+- Pressing a caption-bar dot keeps focus on it, and dots have a 24 × 24 px target. Viewer buttons fade only to 0.6 opacity when the bar hides.
+- The YouTube iframe sets `referrerpolicy="strict-origin-when-cross-origin"` and an `allow` list.
 
 ## [1.0.3] - 2026-12-07
 

@@ -125,7 +125,7 @@ pnpm test
 
 > Runtime requirements (release-dependent).
 
-- Development: Node.js `20` or higher and pnpm 12.x (recommended; CI is pinned to 12.x).
+- Development: Node.js `22` or `24` (the versions CI tests) and pnpm 12.x (recommended; CI is pinned to 12.x).
 - All components: a browser with Web Components support (Custom Elements and Shadow DOM).
 - Panorama, 3D model, and Gaussian viewing/thumbnails: WebGL 2.
 - Image and video thumbnail generation: `OffscreenCanvas`; image generation also uses `createImageBitmap`.
@@ -222,6 +222,14 @@ THE SOFTWARE.
 - The `youtube` type displays YouTube videos only. Slides that pointed it at other pages now show an error.
 - Gaussian `camera-position` / `camera-target` and 3D model `show-texture` / `fit-to-container` now take effect. Check how data that carried these previously ignored attributes looks.
 - If your page sets a CSP, add the sources listed under "Content Security Policy" above.
+- The viewer no longer fires `close`, `navigate-prev`, or `navigate-next`; use `cc-viewer-close` and `cc-viewer-index-change`.
+- `--cc-viewer-z-index-each` and the `--swiper-*` CSS properties are no longer read; use `--cc-viewer-z-index`, `--cc-slider-theme-color`, and `--cc-slider-navigation-color`.
+- Slides without `thumbnail-url` get automatic thumbnails (the source media is fetched, results are stored in IndexedDB up to 50 MB, and YouTube thumbnails come from `i.ytimg.com`). Add `auto-thumbnail="false"` to `cc-swiper` to turn this off.
+- `cc-swiper` keeps pointer events (`pointerdown` and friends) inside the component and `wheel` inside the slides. `click` and keyboard events still reach outer listeners.
+- `cc-swiper` adds `tabindex`, `role="region"`, `aria-roledescription`, and `aria-label` unless the page sets them.
+- The `CcViewerBase` / `CcViewerImage` / ... / `CcViewerGaussian` classes are no longer exported.
+- The UMD build is about 3.3 MB (about 0.90 MB in 1.0.3) because three.js and Spark are bundled; panorama viewing requires WebGL 2.
+- `show-texture` and video `fit-to-container` are read as in 1.0.3.
 
 ## Migration from Quyuan
 

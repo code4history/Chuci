@@ -20,12 +20,32 @@ Swiper.js, viewer.js, gsplat, or A-Frame.
 
 The carousel container. Two or more slides loop; slides always snap one item at
 a time. Autoplay advances every 5 seconds, pauses while this carousel's viewer
-is open, and resumes at the viewer's last selected item after it closes.
+is open, and resumes at the viewer's last selected item after it closes. It also
+pauses while the pointer is over the carousel or focus is inside it, does not
+start when the user prefers reduced motion, and can be stopped with the
+stop/start button at the bottom left.
 
 **Attributes:**
 
 - `has-thumb`: Show the thumbnail gallery instead of the dot indicator.
 - `autoplay`: Enable automatic advancement.
+- `auto-thumbnail="false"`: Do not read cached thumbnails or generate thumbnails
+  for slides without `thumbnail-url`; show media-type icons instead.
+
+**Keyboard and accessibility:**
+
+- The carousel is focusable (`tabindex="0"` unless the page sets `tabindex`) and
+  is exposed as `role="region"` with `aria-roledescription="carousel"`. Set
+  `aria-label` to name it; otherwise "Media carousel" is used.
+- Left and Right Arrow move between slides. Enter or Space on the carousel or on
+  the current slide opens the viewer. The current slide and the thumbnails are
+  reachable with Tab; Enter or Space on a thumbnail selects it.
+- The current slide is announced through a polite live region, except while
+  autoplay is running.
+- Pointer events (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`)
+  do not leave the component, and `wheel` does not leave the slide area, so that
+  swiping inside a map popup does not pan the map. `click` and keyboard events
+  propagate normally.
 
 **Properties:**
 
@@ -39,7 +59,8 @@ is open, and resumes at the viewer's last selected item after it closes.
 - `goTo(index: number, opts?: { animate?: boolean })`: Move to a zero-based slide index.
 - `openViewer(index: number): Promise<void>`: Open the fullscreen viewer at a zero-based slide index.
 - `pauseAutoplay()`: Pause the autoplay timer.
-- `resumeAutoplay()`: Resume autoplay when the `autoplay` attribute is present.
+- `resumeAutoplay()`: Resume autoplay when the `autoplay` attribute is present and
+  nothing else (hover, focus, the stop button, reduced motion, an open viewer) holds it.
 
 **Events:**
 
@@ -60,8 +81,8 @@ generation.
 | `material-url` | MTL material URL for a `3dmodel`. |
 | `camera-position` | Initial camera position as `"x,y,z"` for `3dmodel` and `gaussian`. |
 | `camera-target` | Initial camera target as `"x,y,z"` for `3dmodel` and `gaussian`. |
-| `show-texture` | Set to `"false"` to hide a 3D model's texture; any other value shows it. The setting is honored when the viewer opens. |
-| `fit-to-container` | Boolean attribute. Fit the whole 3D model in the container. Explicit camera position/target values take precedence. |
+| `show-texture` | 3D model texture. Absent or `"true"` shows it; any other value (including `""` and `"false"`) hides it, as in 1.0.3. The setting is honored when the viewer opens. |
+| `fit-to-container` | Boolean attribute. Fit the whole 3D model in the container (explicit camera position/target values take precedence). For `video`, enlarge the video to fill the frame; without it a video is not enlarged beyond its resolution. |
 | `debug-mode` | Boolean attribute. Show the shared debug panel; 3D media include view and loading values. |
 
 `fit-to-container` and `debug-mode` are true when present, including when their
@@ -80,7 +101,7 @@ not part of the public API.
 
 **Methods:**
 
-- `open(items: MediaItem[], index: number, opts?: { loop?: boolean })`: Open a media list at a zero-based index.
+- `open(items: MediaItemInput[], index?: number, opts?: { loop?: boolean })`: Open a media list at a zero-based index. Each item needs `url` and `type`; other fields are optional. Passing anything other than an array (such as the 1.x `open(url, type, attributes)` form) throws a `TypeError`.
 - `close()`: Close the viewer and restore focus when possible.
 
 **Events:**
@@ -89,15 +110,33 @@ not part of the public API.
   - `detail.index`: Current zero-based item index.
 - `cc-viewer-close`: Fired when the viewer closes.
 
-Both index-change events bubble and cross shadow DOM boundaries. The Left and
-Right Arrow keys navigate the viewer, and Escape closes it. Viewer navigation
-uses the buttons and keyboard rather than swipe gestures.
+Both index-change events bubble and cross shadow DOM boundaries. Viewer
+navigation uses the buttons and keyboard rather than swipe gestures.
+
+The viewer is a modal dialog (`aria-modal="true"`). While it is open, Tab and
+Shift+Tab cycle through its controls, the page behind it does not scroll, and
+closing it returns focus to the element that opened it.
+
+| Key | Action |
+|---|---|
+| Left / Right Arrow | Previous / next item |
+| Escape | Close |
+| `?` | Show or hide the controls help |
+| `+` / `-` | Zoom in / out (images) |
+| `0` | Reset zoom and position (images; resets the view of 3D media) |
+| `L` / `R` | Rotate left / right by 90° (images) |
+
+The image viewer also shows zoom in, zoom out, reset, rotate left, and rotate
+right buttons at the top right. The "?" button at the top left shows the pointer
+and keyboard controls.
 
 ### Media item helpers
 
 `readMediaItem(element: Element): MediaItem` reads a slide into the object used
-by `cc-viewer.open` and `generateThumbnail`. The `MediaItem` and `MediaType`
-TypeScript types are exported from `@c4h/chuci`.
+by `cc-viewer.open` and `generateThumbnail`. `normalizeMediaItem(input:
+MediaItemInput): MediaItem` fills omitted fields with their defaults. The
+`MediaItem`, `MediaItemInput`, `MediaType`, and `GenerateOptions` TypeScript
+types are exported from `@c4h/chuci`.
 
 ## Migrating to 2.0
 
@@ -117,10 +156,13 @@ attribute is present. Remove the attribute to disable it.
 
 ### Direct JavaScript viewer control
 
-Convert the old URL/type/attributes call to a `MediaItem[]` and pass the initial
-index separately:
+Convert the old URL/type/attributes call to an array of media items and pass
+the initial index separately. Only `url` and `type` are required; the old call
+now throws a `TypeError`.
 
-```javascript
+```typescript
+import type { MediaItemInput } from '@c4h/chuci';
+
 // Before
 const swiper = document.querySelector('cc-swiper');
 const viewer = document.querySelector('cc-viewer');
@@ -129,7 +171,7 @@ viewer.open('photo.jpg', 'image', { caption: 'A photo' });
 viewer.setCurrentSlideIndex(0);
 
 // After
-const items = [
+const items: MediaItemInput[] = [
   { url: 'photo.jpg', type: 'image', caption: 'A photo' },
   { url: 'next.jpg', type: 'image', caption: 'Next photo' }
 ];
@@ -151,6 +193,35 @@ document.addEventListener('cc-viewer-index-change', (event) => {
 
 The old media-specific `cc-viewer-*` elements are no longer available; use the
 single `cc-viewer` for direct control.
+
+### Other changes to check
+
+- **Events.** The media-specific viewers fired `close`, `navigate-prev`, and
+  `navigate-next`. These are gone: listen for `cc-viewer-close` and
+  `cc-viewer-index-change` (`detail.index`).
+- **CSS custom properties.** `--cc-viewer-z-index-each` and Swiper's
+  `--swiper-*` properties (`--swiper-theme-color`, `--swiper-navigation-color`,
+  `--swiper-navigation-size`, ...) are no longer read. Use `--cc-viewer-z-index`
+  and `--cc-slider-theme-color` / `--cc-slider-navigation-color`.
+- **Automatic thumbnails.** Slides without `thumbnail-url` now show generated
+  thumbnails. Chuci fetches the source media (the server must allow CORS),
+  stores the results in IndexedDB (`chuci-thumbnails`, up to 50 MB), and
+  fetches YouTube thumbnails from `https://i.ytimg.com`. Add
+  `auto-thumbnail="false"` to `cc-swiper` to turn this off.
+- **Event propagation.** `cc-swiper` keeps pointer events inside the component
+  and `wheel` inside the slide area. Outer listeners for `pointerdown` and
+  similar no longer see them; `click` and keyboard listeners still work.
+- **Accessibility attributes.** `cc-swiper` adds `tabindex="0"`,
+  `role="region"`, `aria-roledescription="carousel"`, and `aria-label` unless
+  the page already sets them.
+- **Exported types.** `CcViewerBase`, `CcViewerImage`, `CcViewerPanorama`,
+  `CcViewerYoutube`, `CcViewerVideo`, `CcViewer3DModel`, and
+  `CcViewerGaussian` are no longer exported.
+- **Size and requirements.** The UMD build is about 3.3 MB (about 0.90 MB in
+  1.0.3) because three.js and Spark are bundled. Panorama viewing requires
+  WebGL 2. three.js and Spark are no longer listed in `dependencies`.
+- **`show-texture` and video `fit-to-container`** are read as in 1.0.3 (see the
+  attribute table above).
 
 ## Usage Examples
 
@@ -299,10 +370,12 @@ If the host page sets a CSP, add the source expressions needed by the features y
 | Mouse wheel / pinch | Zoom around the pointer or fingers | Move closer or farther | Change the field of view |
 | Two-finger drag / right-mouse drag | Pan | Pan parallel to the view | No action |
 | Double-click / double-tap | Reset the initial view | Reset the initial camera | Reset the initial direction |
+| Buttons / keys | Zoom, reset, rotate (`+` `-` `0` `L` `R`) | Reset (`0`) | Reset (`0`) |
 
 The close button is at the top right and navigation buttons are at the left and
-right edges. A shared spinner and error panel are used for all media. The debug
-panel, when enabled, appears at the top left.
+right edges. The "?" help button is at the top left. A shared spinner and error
+panel are used for all media. The debug panel, when enabled, appears below the
+help button.
 
 ## Caption and Indicator Rules
 
@@ -319,7 +392,7 @@ panel, when enabled, appears at the top left.
 
 - The caption wraps instead of being truncated. More than eight items use `n / N` instead of dots.
 - The bar is shown when the viewer opens and after navigation.
-- For overlaid viewer controls, content interaction hides the bar; without further interaction it also hides after 3 seconds. A tap without dragging or mouse movement shows it again. Navigation and close buttons fade but remain usable.
+- For overlaid viewer controls, content interaction hides the bar; without further interaction it also hides after 3 seconds. A tap without dragging or mouse movement shows it again. Navigation, close, and help buttons fade to 0.6 opacity but remain usable.
 - Video viewers reserve space for the bar so it does not cover native playback controls.
 
 ## Styling

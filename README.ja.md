@@ -122,7 +122,7 @@ pnpm test
 
 > ランタイム要件（特定のリリースに紐づく値）。
 
-- 開発時: Node.js `20` 以上と pnpm 12 系（推奨・CI も 12 系に固定している）。
+- 開発時: Node.js `22` または `24`（CI で試験している版）と pnpm 12 系（推奨・CI も 12 系に固定している）。
 - 全コンポーネント: Web Components（Custom Elements・Shadow DOM）をサポートするブラウザ。
 - パノラマ・3D モデル・Gaussian の表示とサムネイル生成: WebGL 2。
 - 画像・動画のサムネイル生成: `OffscreenCanvas`。画像では `createImageBitmap` も使用。
@@ -219,6 +219,14 @@ THE SOFTWARE.
 - `youtube` 種別は YouTube の動画だけを表示します。YouTube 以外のページを指定していたスライドはエラー表示になります。
 - Gaussian の `camera-position`・`camera-target`、3D モデルの `show-texture`・`fit-to-container` が実際に効くようになりました。効いていなかった属性を書いているデータは見え方を確かめてください。
 - CSP を設定しているページは、上の「Content Security Policy」の許可を追加してください。
+- ビューアは `close`・`navigate-prev`・`navigate-next` を出しません。`cc-viewer-close`・`cc-viewer-index-change` を使ってください。
+- CSS 変数 `--cc-viewer-z-index-each` と `--swiper-*` は読みません。`--cc-viewer-z-index`・`--cc-slider-theme-color`・`--cc-slider-navigation-color` を使ってください。
+- `thumbnail-url` のないスライドはサムネイルを自動で作ります（元メディアを fetch し、IndexedDB に最大 50 MB 保存し、YouTube は `i.ytimg.com` から取得）。止めるには `cc-swiper` に `auto-thumbnail="false"` を付けます。
+- `cc-swiper` は pointer 系のイベント（`pointerdown` など）を部品の外へ、`wheel` をスライドの外へ伝えません。`click` とキー操作は外側のリスナーに届きます。
+- `cc-swiper` は、利用側が付けていなければ `tabindex`・`role="region"`・`aria-roledescription`・`aria-label` を自分に付けます。
+- `CcViewerBase`・`CcViewerImage`・…・`CcViewerGaussian` のクラスは公開しなくなりました。
+- three.js と Spark を内包するため UMD は約 3.3 MB です（1.0.3 は約 0.90 MB）。パノラマの表示には WebGL 2 が要ります。
+- `show-texture` と動画の `fit-to-container` は 1.0.3 と同じ読み方です。
 
 ## Quyuan からの移行
 
