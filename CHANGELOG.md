@@ -29,7 +29,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 
 #### 2.0 の追加
 - 元メディアからサムネイルを生成する `generateThumbnail` API を追加。`thumbnail-url` がないスライドでは IndexedDB の保存済みサムネイルを使い、なければ裏で 1 件ずつ生成する。ブラウザ上の作成ツールからも同じ API を呼べる。
-- 画像ビューアに拡大・縮小・元の大きさ・左右回転のボタン（44px）と、キー操作（`+` `-` `0` `L` `R`）を追加（1.x の viewer.js にあった操作）。ビューアに操作の説明を出す「?」ボタンを追加（キー `?`。今のメディアで使える操作だけを一覧で出し、Esc でまず説明を閉じる）。操作のボタンは右上の 1 列にまとめ、狭い画面では折り返す。回しても、画面の中心にある画像の点と見かけの大きさを保つ。説明は「?」の下に出し、ポインタの操作もメディアごとに出し分ける。
+- 画像ビューアに拡大・縮小・元の大きさ・左右回転のボタン（44px）と、キー操作（`+` `-` `0` `L` `R`）を追加（1.x の viewer.js にあった操作）。ビューアに操作の説明を出す「?」ボタンを追加（キー `?`。今のメディアで使える操作だけを一覧で出し、Esc でまず説明を閉じる）。操作のボタンは右上の 1 列にまとめ、狭い画面では折り返す。拡大も移動もしていない状態で回すと全体が収まるよう合わせ直し、拡大や移動をしてから回すと画面の中心にある画像の点と見かけの大きさを保つ。帯が隠れたりボタン・点が作り直されたりしても、フォーカスはページへ落とさない。説明は「?」の下に出し、ポインタの操作もメディアごとに出し分ける。
 - キーボードだけで使えるようにした。フォーカスした `cc-swiper` や今のスライドで Enter・Space を押すとビューアが開き、スライド・サムネイルは Tab で辿れる。今のスライドは読み上げで知らせる（自動送り中は知らせない）。
 - ビューアをモーダルにした（`aria-modal="true"`、Tab・Shift+Tab は中で循環、開いている間は裏のページがスクロールしない、閉じると開いた元へフォーカスを戻す）。
 - 自動送りは、マウスのポインタが上にある間・キーボードのフォーカス（`:focus-visible`）が中にある間・OS で「視差効果を減らす」設定のときは止まる。止める・再開するボタンを左下に出す。
@@ -62,7 +62,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 
 #### 2.0 added
 - Added the `generateThumbnail` API for creating thumbnails from source media. Slides without `thumbnail-url` use cached thumbnails from IndexedDB or generate them sequentially in the background. Browser-based authoring tools can call the same API.
-- Added zoom in, zoom out, reset, and rotate left/right buttons (44 px) and keys (`+` `-` `0` `L` `R`) to the image viewer, restoring the operations that 1.x had through viewer.js. A "?" button (key `?`) lists the controls that apply to the current media; Escape closes the help first. The viewer buttons share one toolbar row at the top right, which wraps on narrow screens. Rotating keeps the image point at the center and its apparent size. The help appears below the "?" button and lists pointer controls per media type.
+- Added zoom in, zoom out, reset, and rotate left/right buttons (44 px) and keys (`+` `-` `0` `L` `R`) to the image viewer, restoring the operations that 1.x had through viewer.js. A "?" button (key `?`) lists the controls that apply to the current media; Escape closes the help first. The viewer buttons share one toolbar row at the top right, which wraps on narrow screens. Rotating the fitted view fits the rotated image again so the whole picture stays visible; after zooming or panning, rotating keeps the image point at the center and its apparent size. Focus no longer falls to the page when the bar hides or controls are rebuilt. The help appears below the "?" button and lists pointer controls per media type.
 - Keyboard support: Enter or Space on a focused `cc-swiper` or its current slide opens the viewer, and slides and thumbnails are reachable with Tab. The current slide is announced (not during autoplay).
 - The viewer is now modal: `aria-modal="true"`, Tab and Shift+Tab cycle inside it, the page behind it does not scroll, and focus returns to the opener when it closes.
 - Autoplay pauses while a mouse pointer is over the carousel, while keyboard focus (`:focus-visible`) is inside it, and when the user prefers reduced motion. A stop/start button is shown at the bottom left.

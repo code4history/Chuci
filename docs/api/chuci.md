@@ -130,8 +130,14 @@ closing it returns focus to the element that opened it.
 The image viewer also shows zoom in, zoom out, reset, rotate left, and rotate
 right buttons in the toolbar at the top right, next to the "?" and close
 buttons; the toolbar wraps on narrow screens, keeping "?" and close on the same
-row. Rotating keeps the image point at the center of the view and its apparent
-size (within the zoom limits). The "?" button lists, right below itself, the
+row. Rotating the fitted view (no zoom, no pan) fits the rotated image again so
+the whole picture stays visible, which is how a sideways photo is turned
+upright. After zooming or panning, rotating keeps the image point at the center
+of the view and its apparent size (within the zoom limits). The help uses the
+same words for an action throughout each media type (for example "reset camera"
+for 3D). When the bar hides or the buttons, dots, or counter are rebuilt, focus
+moves to the same kind of control, the `n / N` field, or the media area instead
+of falling to the page. The "?" button lists, right below itself, the
 pointer and keyboard controls that apply to the current media. Closing help
 that was opened with the `?` key by pressing Escape returns focus to where it
 was. While keyboard focus (`:focus-visible`) is in the caption bar or the help
