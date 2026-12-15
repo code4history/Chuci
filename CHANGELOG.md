@@ -29,10 +29,10 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 
 #### 2.0 の追加
 - 元メディアからサムネイルを生成する `generateThumbnail` API を追加。`thumbnail-url` がないスライドでは IndexedDB の保存済みサムネイルを使い、なければ裏で 1 件ずつ生成する。ブラウザ上の作成ツールからも同じ API を呼べる。
-- 画像ビューアに拡大・縮小・元の大きさ・左右回転のボタン（44px）と、キー操作（`+` `-` `0` `L` `R`）を追加（1.x の viewer.js にあった操作）。ビューアに操作の説明を出す「?」ボタンを追加（キー `?`）。
+- 画像ビューアに拡大・縮小・元の大きさ・左右回転のボタン（44px）と、キー操作（`+` `-` `0` `L` `R`）を追加（1.x の viewer.js にあった操作）。ビューアに操作の説明を出す「?」ボタンを追加（キー `?`。今のメディアで使える操作だけを一覧で出し、Esc でまず説明を閉じる）。操作のボタンは右上の 1 列にまとめ、狭い画面では折り返す。回しても拡大の倍率は保つ。
 - キーボードだけで使えるようにした。フォーカスした `cc-swiper` や今のスライドで Enter・Space を押すとビューアが開き、スライド・サムネイルは Tab で辿れる。今のスライドは読み上げで知らせる（自動送り中は知らせない）。
 - ビューアをモーダルにした（`aria-modal="true"`、Tab・Shift+Tab は中で循環、開いている間は裏のページがスクロールしない、閉じると開いた元へフォーカスを戻す）。
-- 自動送りは、ポインタが上にある間・フォーカスが中にある間・OS で「視差効果を減らす」設定のときは止まる。止める・再開するボタンを左下に出す。
+- 自動送りは、マウスのポインタが上にある間・キーボードのフォーカス（`:focus-visible`）が中にある間・OS で「視差効果を減らす」設定のときは止まる。止める・再開するボタンを左下に出す。
 - `cc-viewer.open` と `generateThumbnail` は `url` と `type` だけの項目も受け取る（`MediaItemInput`。足りない項目は既定値で埋める）。
 
 #### 2.0 の修正
@@ -41,7 +41,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - Gaussian で `camera-position`・`camera-target` を読むだけでカメラへ適用していなかった問題を修正。
 - 3D メッシュで `show-texture` が開くたびに初期値へ戻っていた問題と、`fit-to-container` が表示へ反映されなかった問題を修正。`show-texture` の値の読み方は 1.0.3 と同じ（属性がない・`"true"` なら表示、それ以外は非表示）。
 - 動画の `fit-to-container` を 1.0.3 と同じく効くようにした（あれば枠いっぱいまで拡大、なければ元の解像度より大きくしない）。
-- キャプション帯の点を押してもフォーカスが失われないようにし、当たり判定を 24px 四方に広げた。ビューアのボタンは帯が消えても不透明度 0.6 までしか薄くしない。
+- キャプション帯の点を押してもフォーカスが失われないようにし、当たり判定を 24px 四方に広げた。ビューアのボタンは帯が消えても不透明度 0.6 までしか薄くしない。帯の中にフォーカスがある間は帯を隠さず、キー操作やフォーカスの移動で帯を出し直す。幅 480px 未満では 5 件を超えたら点の代わりに `n / N` を出す。
 - YouTube の iframe に `referrerpolicy="strict-origin-when-cross-origin"` と `allow` を付けた。
 
 ### English
@@ -62,10 +62,10 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 
 #### 2.0 added
 - Added the `generateThumbnail` API for creating thumbnails from source media. Slides without `thumbnail-url` use cached thumbnails from IndexedDB or generate them sequentially in the background. Browser-based authoring tools can call the same API.
-- Added zoom in, zoom out, reset, and rotate left/right buttons (44 px) and keys (`+` `-` `0` `L` `R`) to the image viewer, restoring the operations that 1.x had through viewer.js. A "?" button (key `?`) shows the controls in the viewer.
+- Added zoom in, zoom out, reset, and rotate left/right buttons (44 px) and keys (`+` `-` `0` `L` `R`) to the image viewer, restoring the operations that 1.x had through viewer.js. A "?" button (key `?`) lists the controls that apply to the current media; Escape closes the help first. The viewer buttons share one toolbar row at the top right, which wraps on narrow screens. Rotating keeps the zoom.
 - Keyboard support: Enter or Space on a focused `cc-swiper` or its current slide opens the viewer, and slides and thumbnails are reachable with Tab. The current slide is announced (not during autoplay).
 - The viewer is now modal: `aria-modal="true"`, Tab and Shift+Tab cycle inside it, the page behind it does not scroll, and focus returns to the opener when it closes.
-- Autoplay pauses while the pointer is over the carousel, while focus is inside it, and when the user prefers reduced motion. A stop/start button is shown at the bottom left.
+- Autoplay pauses while a mouse pointer is over the carousel, while keyboard focus (`:focus-visible`) is inside it, and when the user prefers reduced motion. A stop/start button is shown at the bottom left.
 - `cc-viewer.open` and `generateThumbnail` accept items with only `url` and `type` (`MediaItemInput`); missing fields get default values.
 
 #### 2.0 fixed
@@ -74,7 +74,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - Applied Gaussian `camera-position` and `camera-target` to the camera instead of merely reading them.
 - Honored 3D model `show-texture` when reopening the viewer and made `fit-to-container` affect the rendered view. `show-texture` values are read as in 1.0.3: absent or `"true"` shows the texture, any other value hides it.
 - Video `fit-to-container` works as in 1.0.3 again: when present the video fills the frame; otherwise it is not enlarged beyond its resolution.
-- Pressing a caption-bar dot keeps focus on it, and dots have a 24 × 24 px target. Viewer buttons fade only to 0.6 opacity when the bar hides.
+- Pressing a caption-bar dot keeps focus on it, and dots have a 24 × 24 px target. Viewer buttons fade only to 0.6 opacity when the bar hides. The bar stays while focus is inside it and reappears on key presses and focus changes. Below 480 px wide, more than five items show `n / N` instead of dots.
 - The YouTube iframe sets `referrerpolicy="strict-origin-when-cross-origin"` and an `allow` list.
 
 ## [1.0.3] - 2026-12-07

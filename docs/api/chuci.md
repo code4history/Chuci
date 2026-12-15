@@ -21,9 +21,10 @@ Swiper.js, viewer.js, gsplat, or A-Frame.
 The carousel container. Two or more slides loop; slides always snap one item at
 a time. Autoplay advances every 5 seconds, pauses while this carousel's viewer
 is open, and resumes at the viewer's last selected item after it closes. It also
-pauses while the pointer is over the carousel or focus is inside it, does not
-start when the user prefers reduced motion, and can be stopped with the
-stop/start button at the bottom left.
+pauses while a mouse pointer is over the carousel or keyboard focus
+(`:focus-visible`) is inside it, does not start when the user prefers reduced
+motion, and can be stopped with the stop/start button at the bottom left. Focus
+that returns to the carousel after a mouse-opened viewer closes does not pause it.
 
 **Attributes:**
 
@@ -127,8 +128,11 @@ closing it returns focus to the element that opened it.
 | `L` / `R` | Rotate left / right by 90° (images) |
 
 The image viewer also shows zoom in, zoom out, reset, rotate left, and rotate
-right buttons at the top right. The "?" button at the top left shows the pointer
-and keyboard controls.
+right buttons in the toolbar at the top right, next to the "?" and close
+buttons; the toolbar wraps onto a second row on narrow screens. Rotating keeps
+the current zoom. The "?" button lists the pointer and keyboard controls that
+apply to the current media. While focus is in the caption bar or the help is
+open, the bar does not hide; any key press or focus change shows it again.
 
 ### Media item helpers
 
@@ -372,10 +376,10 @@ If the host page sets a CSP, add the source expressions needed by the features y
 | Double-click / double-tap | Reset the initial view | Reset the initial camera | Reset the initial direction |
 | Buttons / keys | Zoom, reset, rotate (`+` `-` `0` `L` `R`) | Reset (`0`) | Reset (`0`) |
 
-The close button is at the top right and navigation buttons are at the left and
-right edges. The "?" help button is at the top left. A shared spinner and error
-panel are used for all media. The debug panel, when enabled, appears below the
-help button.
+The toolbar (media controls, "?" help, and close) is at the top right and
+navigation buttons are at the left and right edges. A shared spinner and error
+panel are used for all media. The help and the debug panel, when shown, appear
+below the toolbar.
 
 ## Caption and Indicator Rules
 
@@ -385,14 +389,15 @@ help button.
 - The caption is one line with overflow ellipsis; indicators are on the right.
 - Two or more slides show the bar, even when the caption is empty.
 - One slide shows the bar only when it has a caption.
-- Two through eight slides show clickable dots. More than eight show `n / N`.
+- Two through eight slides show clickable dots. More than eight show `n / N`
+  (more than five when the carousel is narrower than 480 px).
 - `has-thumb` replaces dots or the counter with the thumbnail gallery.
 
 ### Viewer
 
-- The caption wraps instead of being truncated. More than eight items use `n / N` instead of dots.
+- The caption wraps instead of being truncated. More than eight items (five on screens narrower than 480 px) use `n / N` instead of dots.
 - The bar is shown when the viewer opens and after navigation.
-- For overlaid viewer controls, content interaction hides the bar; without further interaction it also hides after 3 seconds. A tap without dragging or mouse movement shows it again. Navigation, close, and help buttons fade to 0.6 opacity but remain usable.
+- For overlaid viewer controls, content interaction hides the bar; without further interaction it also hides after 3 seconds. A tap without dragging or mouse movement shows it again. All viewer buttons fade to 0.6 opacity but remain usable. The bar does not hide while focus is inside it or the help is open.
 - Video viewers reserve space for the bar so it does not cover native playback controls.
 
 ## Styling
