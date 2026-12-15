@@ -43,6 +43,8 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - 動画の `fit-to-container` を 1.0.3 と同じく効くようにした（あれば枠いっぱいまで拡大、なければ元の解像度より大きくしない）。
 - キャプション帯の点を押してもフォーカスが失われないようにし、当たり判定を 24px 四方に広げた。ビューアのボタンは帯が消えても不透明度 0.6 までしか薄くしない。帯の中にキーボードのフォーカスがある間は帯を隠さず、キー操作やフォーカスの移動で帯を出し直す。幅 480px 未満では 5 件以上で点の代わりに `n / N` を出し、幅が変わったら切り替え直す。
 - YouTube の iframe に `referrerpolicy="strict-origin-when-cross-origin"` と `allow` を付けた。
+- タッチでスライドを叩いて開いた直後に、指の下にあるビューアのボタン（閉じる・「?」）が押されていた問題を修正（ビューアは pointerup ではなく続く click で開く）。縦になぞっただけでもビューアが開いていた問題を修正（縦横どちらかで 8px を超えて動いたら開かない）。
+- スライダーの 1 行のキャプションは、省略された全文を `title` で読めるようにした。画像ビューアの「全体を収める」ボタンは、倍率と取り違えないよう四隅の括弧の図にした。
 
 ### English
 
@@ -76,6 +78,8 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - Video `fit-to-container` works as in 1.0.3 again: when present the video fills the frame; otherwise it is not enlarged beyond its resolution.
 - Pressing a caption-bar dot keeps focus on it, and dots have a 24 × 24 px target. Viewer buttons fade only to 0.6 opacity when the bar hides. The bar stays while keyboard focus is inside it and reappears on key presses and focus changes. Below 480 px wide, five or more items show `n / N` instead of dots, and resizing switches again.
 - The YouTube iframe sets `referrerpolicy="strict-origin-when-cross-origin"` and an `allow` list.
+- Tapping a slide no longer presses the viewer button (close or "?") that appears under the finger: the viewer now opens on the following `click` instead of `pointerup`. A vertical drag no longer opens the viewer (moving more than 8 px in either direction cancels the tap).
+- The one-line carousel caption shows its full text in a `title`. The image viewer's "fit to screen" button uses a four-corner icon so it is not mistaken for a zoom level.
 
 ## [1.0.3] - 2026-12-07
 

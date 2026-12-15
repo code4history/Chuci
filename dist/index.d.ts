@@ -20,6 +20,8 @@ export declare class CcSwiper extends ChuciElement {
     private readonly thumbnailTargets;
     /** Autoplay stopped by the pause button (until the play button is pressed). */
     private autoplayStoppedByUser;
+    /** タップした（動かさずに離した）スライド。続く click で開く */
+    private pendingTapIndex?;
     private hovered;
     private focused;
     static get observedAttributes(): string[];
@@ -49,6 +51,8 @@ export declare class CcSwiper extends ChuciElement {
     private onPointerMove;
     private cancelDragFrame;
     private onPointerUp;
+    private beyondTapSlop;
+    private onViewportClick;
     private displayDragPx;
     private observeSlides;
     private observeSize;
@@ -220,13 +224,6 @@ export { }
 
 declare global {
     interface HTMLElementTagNameMap {
-        'cc-swiper-slide': CcSwiperSlide;
-    }
-}
-
-
-declare global {
-    interface HTMLElementTagNameMap {
         "cc-swiper": CcSwiper;
     }
 }
@@ -235,5 +232,12 @@ declare global {
 declare global {
     interface HTMLElementTagNameMap {
         "cc-viewer": CcViewer;
+    }
+}
+
+
+declare global {
+    interface HTMLElementTagNameMap {
+        'cc-swiper-slide': CcSwiperSlide;
     }
 }

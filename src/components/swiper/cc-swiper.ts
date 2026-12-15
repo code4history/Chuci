@@ -24,6 +24,7 @@ interface ViewerLike {
 interface DragState {
   pointerId: number;
   x: number;
+  y: number;
   displayPx: number;
   startedAt: number;
   moved: boolean;
@@ -71,6 +72,8 @@ export class CcSwiper extends ChuciElement {
   private readonly thumbnailTargets = new WeakMap<HTMLImageElement, { slide: Element; key: string }>();
   /** Autoplay stopped by the pause button (until the play button is pressed). */
   private autoplayStoppedByUser = false;
+  /** タップした（動かさずに離した）スライド。続く click で開く */
+  private pendingTapIndex?: number;
   private hovered = false;
   private focused = false;
 
@@ -359,6 +362,7 @@ export class CcSwiper extends ChuciElement {
     for (const name of ["pointerdown", "pointermove", "pointerup", "pointercancel"])
       layout.addEventListener(name, stop, opts);
     viewport.addEventListener("wheel", stop, opts);
+    viewport.addEventListener("click", this.onViewportClick, opts);
     viewport.addEventListener(
       "pointerdown",
       (event) => this.onPointerDown(event as PointerEvent),
@@ -377,6 +381,7 @@ export class CcSwiper extends ChuciElement {
     viewport.addEventListener(
       "pointercancel",
       () => {
+        this.pendingTapIndex = undefined;
         this.drag = undefined;
         this.moveTo(this.index, true);
       },
@@ -485,9 +490,11 @@ export class CcSwiper extends ChuciElement {
     } catch {
       /* capture may be unavailable in DOM shims */
     }
+    this.pendingTapIndex = undefined;
     this.drag = {
       pointerId: event.pointerId,
       x: event.clientX,
+      y: event.clientY,
       displayPx: 0,
       startedAt: performance.now(),
       moved: false,
@@ -502,7 +509,8 @@ export class CcSwiper extends ChuciElement {
     const drag = this.drag;
     if (!drag || event.pointerId !== drag.pointerId) return;
     const dx = event.clientX - drag.x;
-    if (Math.abs(dx) > FEEL.dragThresholdPx) drag.moved = true;
+    // 縦になぞった場合も「動いた」とみなす（縦のスクロールや地図の操作で開かない）
+    if (this.beyondTapSlop(dx, event.clientY - drag.y)) drag.moved = true;
     drag.displayPx = this.displayDragPx(dx);
     if (this.dragFrame !== undefined) return;
     this.dragFrame = requestAnimationFrame(() => {
@@ -519,12 +527,14 @@ export class CcSwiper extends ChuciElement {
     const drag = this.drag;
     if (!drag || event.pointerId !== drag.pointerId) return;
     const dx = event.clientX - drag.x;
-    const moved = drag.moved || Math.abs(dx) > FEEL.dragThresholdPx;
+    const moved = drag.moved || this.beyondTapSlop(dx, event.clientY - drag.y);
     this.cancelDragFrame();
     this.drag = undefined;
     if (!moved) {
       this.moveTo(this.index, true);
-      void this.openViewer(drag.index);
+      // 開くのは続く click で。pointerup で開くと、タッチでは続く click が開いた直後の
+      // ビューアのボタン（閉じる・「?」）に当たる
+      this.pendingTapIndex = drag.index;
     } else {
       const elapsed = Math.max(1, performance.now() - drag.startedAt);
       const fast = Math.abs(dx) / elapsed > FEEL.swipeVelocityPxPerMs;
@@ -533,6 +543,16 @@ export class CcSwiper extends ChuciElement {
       else this.moveTo(this.index, true);
     }
   }
+
+  private beyondTapSlop(dx: number, dy: number): boolean {
+    return Math.abs(dx) > FEEL.dragThresholdPx || Math.abs(dy) > FEEL.dragThresholdPx;
+  }
+
+  private onViewportClick = () => {
+    const index = this.pendingTapIndex;
+    this.pendingTapIndex = undefined;
+    if (index !== undefined) void this.openViewer(index);
+  };
 
   private displayDragPx(dx: number): number {
     const atUnloopedEdge =

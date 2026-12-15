@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chuci e2e (touch)</title>
+  <style>
+    body { margin: 0; }
+    /* 画面の上端から置く：開いたビューアの「?」・閉じるボタンがスライドの上に重なる */
+    cc-swiper { position: absolute; top: 0; left: 0; width: 100vw; height: 300px; }
+  </style>
+</head>
+<body>
+  <cc-swiper id="top" auto-thumbnail="false">
+    <cc-swiper-slide image-type="image" caption="One" image-url="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect width='400' height='300' fill='%23c33'/%3E%3C/svg%3E"></cc-swiper-slide>
+    <cc-swiper-slide image-type="image" caption="Two" image-url="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect width='400' height='300' fill='%2333c'/%3E%3C/svg%3E"></cc-swiper-slide>
+  </cc-swiper>
+  <script type="module" src="/src/index.ts"></script>
+</body>
+</html>

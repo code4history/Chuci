@@ -84,7 +84,25 @@ describe("CcSwiper", () => {
         clientX: 10
       })
     );
+    // pointerup では開かず、続く click で開く（タッチの click がビューアのボタンに当たらないように）
+    expect(open).not.toHaveBeenCalled();
+    slide.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(open).toHaveBeenCalledWith(1);
+    // 次の click では開かない
+    slide.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  test("a vertical drag does not open the viewer", () => {
+    const el = makeSwiper(3);
+    const open = vi.spyOn(el, "openViewer").mockResolvedValue();
+    const slide = el.shadowRoot!.querySelector<HTMLElement>('[data-index="0"]')!;
+    slide.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 3, clientX: 10, clientY: 10 }));
+    slide.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 3, clientX: 10, clientY: 90 }));
+    slide.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 3, clientX: 10, clientY: 90 }));
+    slide.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(open).not.toHaveBeenCalled();
+    expect(el.index).toBe(0);
   });
 
   test("small tap movement returns the track to its slide position", () => {

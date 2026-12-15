@@ -124,7 +124,7 @@ closing it returns focus to the element that opened it.
 | Escape | Close |
 | `?` | Show or hide the controls help |
 | `+` / `-` | Zoom in / out (images) |
-| `0` | Reset zoom and position (images; resets the view of 3D media) |
+| `0` | Fit the image to the screen again (images; resets the view of 3D media) |
 | `L` / `R` | Rotate left / right by 90° (images) |
 
 The image viewer also shows zoom in, zoom out, reset, rotate left, and rotate

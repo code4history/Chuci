@@ -38,6 +38,24 @@ interface ImageControl {
   run: () => void;
 }
 
+/** 「全体を収める」の印（四隅の括弧）。倍率の表示と取り違えないよう、文字ではなく図にする */
+const FIT_ICON = "fit";
+function fitIcon(doc: Document): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = doc.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "22");
+  svg.setAttribute("height", "22");
+  svg.setAttribute("aria-hidden", "true");
+  const path = doc.createElementNS(ns, "path");
+  path.setAttribute("d", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", "currentColor");
+  path.setAttribute("stroke-width", "2");
+  svg.append(path);
+  return svg;
+}
+
 export class ImageRenderer implements MediaRenderer {
   private dispose?: () => void;
   private view: View2D = { scale: 1, x: 0, y: 0 };
@@ -230,7 +248,7 @@ export class ImageRenderer implements MediaRenderer {
     const controls: ImageControl[] = [
       { className: "zoom-in", label: "Zoom in", text: "+", keys: "+", shortcut: "+", run: () => this.zoomBy(IMAGE_ZOOM_STEP) },
       { className: "zoom-out", label: "Zoom out", text: "\u2212", keys: "-", shortcut: "-", run: () => this.zoomBy(1 / IMAGE_ZOOM_STEP) },
-      { className: "zoom-reset", label: "Reset zoom", text: "1\u00D7", keys: "0", shortcut: "0", run: () => this.resetView() },
+      { className: "zoom-reset", label: "Fit to screen", text: FIT_ICON, keys: "0", shortcut: "0", run: () => this.resetView() },
       { className: "rotate-left", label: "Rotate left", text: "\u21BA", keys: "L", shortcut: "l", run: () => this.rotateBy(-90) },
       { className: "rotate-right", label: "Rotate right", text: "\u21BB", keys: "R", shortcut: "r", run: () => this.rotateBy(90) }
     ];
@@ -238,7 +256,8 @@ export class ImageRenderer implements MediaRenderer {
       const button = doc.createElement("button");
       button.type = "button";
       button.className = `image-control image-${className}`;
-      button.textContent = text;
+      if (text === FIT_ICON) button.append(fitIcon(doc));
+      else button.textContent = text;
       button.setAttribute("aria-label", label);
       button.setAttribute("aria-keyshortcuts", shortcut);
       button.title = `${label} (${keys})`;

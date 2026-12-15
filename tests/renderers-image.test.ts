@@ -74,12 +74,12 @@ describe("ImageRenderer", () => {
 
     const controls = renderer.mediaControls();
     const labels = controls.map((button) => button.getAttribute("aria-label"));
-    expect(labels).toEqual(["Zoom in", "Zoom out", "Reset zoom", "Rotate left", "Rotate right"]);
+    expect(labels).toEqual(["Zoom in", "Zoom out", "Fit to screen", "Rotate left", "Rotate right"]);
     const byLabel = (label: string) => controls[labels.indexOf(label)] as HTMLButtonElement;
 
     byLabel("Zoom in").click();
     expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(1.25)");
-    byLabel("Reset zoom").click();
+    byLabel("Fit to screen").click();
     expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(1)");
     byLabel("Zoom out").click();
     expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(0.8)");

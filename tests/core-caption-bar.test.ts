@@ -113,7 +113,7 @@ describe('renderCaptionBar', () => {
     expect(host.children.length).toBe(0)
   })
 
-  test('mode only changes the CSS class on .cc-bar', () => {
+  test('mode changes the CSS class on .cc-bar, and the one-line slider caption gets a title', () => {
     const slider = document.createElement('div')
     renderCaptionBar(slider, model({ caption: 'cap' }), 0, 1, () => {}, 'slider')
     expect(slider.querySelector('.cc-bar')?.className).toBe('cc-bar cc-bar--slider')
@@ -122,6 +122,9 @@ describe('renderCaptionBar', () => {
     renderCaptionBar(viewer, model({ caption: 'cap' }), 0, 1, () => {}, 'viewer')
     expect(viewer.querySelector('.cc-bar')?.className).toBe('cc-bar cc-bar--viewer')
 
+    expect(slider.querySelector('.cc-bar-caption')?.getAttribute('title')).toBe('cap')
+    expect(viewer.querySelector('.cc-bar-caption')?.hasAttribute('title')).toBe(false)
+    slider.querySelector('.cc-bar-caption')?.removeAttribute('title')
     expect(slider.querySelector('.cc-bar')?.innerHTML).toBe(viewer.querySelector('.cc-bar')?.innerHTML)
   })
 

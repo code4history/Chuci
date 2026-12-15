@@ -86,6 +86,8 @@ export function renderCaptionBar(
   const captionEl = document.createElement('div')
   captionEl.className = 'cc-bar-caption'
   captionEl.textContent = model.caption
+  // スライダーの帯は 1 行で省略するので、全文を title で読めるようにする
+  if (mode === 'slider' && model.caption) captionEl.title = model.caption
 
   const indicatorEl = document.createElement('div')
   indicatorEl.className = 'cc-bar-indicator'
