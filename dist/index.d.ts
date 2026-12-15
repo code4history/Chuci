@@ -91,6 +91,9 @@ export declare class CcViewer extends ChuciElement {
     private debugTimer?;
     private previousFocus?;
     private scrollLocked;
+    /** `?` キーで説明を開く前のフォーカス（Esc で説明を閉じたらそこへ戻す） */
+    private helpReturnFocus?;
+    private captionThreshold;
     get index(): number;
     open(items: MediaItemInput[], index?: number, opts?: {
         loop?: boolean;
@@ -102,7 +105,10 @@ export declare class CcViewer extends ChuciElement {
      */
     private lockScroll;
     private unlockScroll;
-    /** 帯（キャプションと点）の中にフォーカスがあるか、説明を開いている間は帯を隠さない */
+    /**
+     * 帯（キャプションと点）の中にキーボードのフォーカス（:focus-visible）があるか、説明を
+     * 開いている間は帯を隠さない。マウスやタッチで点を押しただけなら、ふだんどおり隠す
+     */
     private readonly barHeld;
     private tabbables;
     /** Keep Tab and Shift+Tab inside the viewer while it is open. */
@@ -110,6 +116,11 @@ export declare class CcViewer extends ChuciElement {
     /** Bring focus back if it escapes the modal viewer (e.g. leaving an embedded iframe). */
     private readonly onFocusIn;
     private setHelpOpen;
+    /** Esc で説明を閉じ、開く前のフォーカスへ戻す（なければ「?」へ） */
+    private closeHelpRestoringFocus;
+    /** 画面の幅が変わったら、点と「n / N」の切り替えをやり直す */
+    private readonly onResize;
+    private renderCaption;
     /** 今のメディアで使える操作だけを、1 行 1 項目のリストで出す */
     private renderHelp;
     disconnectedCallback(): void;

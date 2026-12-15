@@ -153,10 +153,11 @@ describe('captionBarStyles', () => {
 
 describe('counterThreshold', () => {
   test('switches to n / N earlier on narrow bars', () => {
-    expect(counterThreshold(360)).toBe(5)
+    expect(counterThreshold(360)).toBe(4)
     expect(counterThreshold(1280)).toBe(COUNTER_THRESHOLD)
     expect(counterThreshold(0)).toBe(COUNTER_THRESHOLD)
-    expect(captionBarModel(6, '', false, counterThreshold(360)).indicator).toBe('counter')
+    expect(captionBarModel(5, '', false, counterThreshold(360)).indicator).toBe('counter')
+    expect(captionBarModel(4, '', false, counterThreshold(360)).indicator).toBe('dots')
     expect(captionBarModel(6, '', false, counterThreshold(1280)).indicator).toBe('dots')
   })
 })

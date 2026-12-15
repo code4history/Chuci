@@ -181,16 +181,34 @@ export class ImageRenderer implements MediaRenderer {
     this.renderView();
   }
 
-  /** Rotate around the view center, keeping the zoom and the point at the center. */
+  /**
+   * Rotate around the view center. The image point at the center stays there, and the
+   * apparent size is kept even though the fitted size changes (within the zoom limits).
+   */
   rotateBy(degrees: number): void {
-    if (!this.image) return;
+    const image = this.image;
+    if (!image) return;
+    const fitScale = () =>
+      image.naturalWidth ? parseFloat(image.style.width) / image.naturalWidth : 1;
+    const before = fitScale();
     this.rotation = (((this.rotation + degrees) % 360) + 360) % 360;
     const { scale, x, y } = this.view;
     this.refit?.();
+    const after = fitScale();
+    const nextScale = Math.min(
+      FEEL.imageMaxZoom,
+      Math.max(FEEL.imageMinZoom, before > 0 && after > 0 ? (scale * before) / after : scale)
+    );
+    // 中心の点を保つ：ずれは回転させ、見かけの大きさの比（新旧の fit と倍率の積の比）で伸縮する
+    const ratio = before > 0 ? (nextScale * after) / (scale * before) : 1;
     const rad = (degrees * Math.PI) / 180;
     const cos = Math.round(Math.cos(rad));
     const sin = Math.round(Math.sin(rad));
-    this.view = { scale, x: x * cos - y * sin, y: x * sin + y * cos };
+    this.view = {
+      scale: nextScale,
+      x: (x * cos - y * sin) * ratio + 0,
+      y: (x * sin + y * cos) * ratio + 0
+    };
     this.renderView();
   }
 

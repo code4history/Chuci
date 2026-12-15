@@ -373,6 +373,19 @@ describe("cc-viewer", () => {
     vi.useFakeTimers();
     viewer.open([item, item, item], 0, { loop: true });
     await flush();
+    // マウスやタッチで点を押しただけ（:focus-visible でない）なら、ふだんどおり隠す
+    root.querySelectorAll<HTMLButtonElement>(".cc-bar-dot")[1].focus();
+    root.querySelectorAll<HTMLButtonElement>(".cc-bar-dot")[1].click();
+    await flush();
+    vi.advanceTimersByTime(FEEL.barHideDelayMs);
+    expect(el(".caption").hidden).toBe(true);
+
+    // キーボードのフォーカス（:focus-visible）がある間は隠さない
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+      return selector === ":focus-visible" ? this.classList.contains("cc-bar-dot") : matches.call(this, selector);
+    });
+    key("Tab");
     const dot = root.querySelectorAll<HTMLButtonElement>(".cc-bar-dot")[2];
     dot.focus();
     dot.click();
@@ -388,14 +401,32 @@ describe("cc-viewer", () => {
     expect(el(".caption").hidden).toBe(false);
   });
 
-  test("Escape closes the help first, then the viewer", () => {
-    viewer.open([item], 0);
-    el<HTMLButtonElement>(".nav-help").click();
+  test("Escape closes the help first, returning focus to where it was, then the viewer", () => {
+    viewer.open([item, item], 0, { loop: true });
+    el<HTMLButtonElement>(".nav-next").focus();
+    key("?");
+    expect(el(".help-panel").hidden).toBe(false);
     key("Escape");
     expect(el(".help-panel").hidden).toBe(true);
+    expect(root.activeElement).toBe(el(".nav-next"));
     expect(el(".backdrop").hidden).toBe(false);
     key("Escape");
     expect(el(".backdrop").hidden).toBe(true);
+  });
+
+  test("switches dots and n / N when the window is resized", () => {
+    const width = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+      viewer.open([item, item, item, item, item], 0, { loop: true });
+      expect(root.querySelectorAll(".cc-bar-dot")).toHaveLength(5);
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
+      window.dispatchEvent(new Event("resize"));
+      expect(root.querySelectorAll(".cc-bar-dot")).toHaveLength(0);
+      expect(el(".cc-bar-counter").textContent).toBe("1 / 5");
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+    }
   });
 
   test("two viewers restore the page overflow only after both close", () => {
@@ -511,10 +542,10 @@ describe("cc-viewer", () => {
     expect(help.getAttribute("aria-expanded")).toBe("true");
     expect(el(".help-panel").hidden).toBe(false);
     const lines = [...root.querySelectorAll(".help-panel li")].map((li) => li.textContent);
-    expect(lines).toContain("One finger / left drag: rotate or move");
+    // 画像のポインタ操作だけを出す（3D 向けの回転・平行移動は出さない）
+    expect(lines).toContain("Drag (one or two fingers, left or right button): move");
+    expect(lines.some((line) => line!.includes("rotate"))).toBe(false);
     expect(lines).toContain("Esc: close");
-    // 回転・拡大のない描画部では、その説明を出さない
-    expect(lines.some((line) => line!.includes("rotate left"))).toBe(false);
     key("?");
     expect(el(".help-panel").hidden).toBe(true);
   });

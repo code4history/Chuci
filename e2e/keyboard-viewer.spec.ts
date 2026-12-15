@@ -71,13 +71,15 @@ test('rotate and zoom buttons and keys change the image', async ({ page }) => {
   expect(box!.width).toBeGreaterThanOrEqual(44);
   expect(box!.height).toBeGreaterThanOrEqual(44);
   await rotateRight.click();
-  await expect(image).toHaveCSS('transform', /matrix\(0, 1, -1, 0|matrix\(6\.\d+e-17, 1, -1/);
+  // 90° 回る（見かけの大きさを保つので、倍率は fit の比のぶん変わる）
+  await expect(image).toHaveCSS('transform', /matrix\((0|-?\d\.\d+e-\d+), ([\d.]+), -\2, (0|-?\d\.\d+e-\d+)/);
+  await expect(image).toHaveAttribute('style', /rotate\(90deg\)/);
   await page.keyboard.press('r');
   await page.keyboard.press('l');
   await page.keyboard.press('l');
   await expect(image).toHaveAttribute('style', /rotate\(0deg\)/);
   await viewer.getByRole('button', { name: 'Zoom in' }).click();
-  await expect(image).toHaveAttribute('style', /scale\(1\.25\)/);
+  await expect(image).toHaveAttribute('style', /scale\(1\.2(5|49+\d*)\)/);
   await page.keyboard.press('0');
   await expect(image).toHaveAttribute('style', /scale\(1\)/);
 });
@@ -167,4 +169,67 @@ test('pressing the image keeps focus inside the viewer', async ({ page }) => {
   await expect(image).toBeVisible();
   await image.click();
   expect((await focusInfo(page)).path[0]).toBe('cc-viewer');
+});
+
+test('the help opens right under the "?" button on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openWithKeyboard(page);
+  const viewer = page.locator('cc-viewer');
+  const help = viewer.getByRole('button', { name: 'Controls help' });
+  await help.click();
+  const panel = viewer.locator('.help-panel');
+  await expect(panel).toBeVisible();
+  const b = (await help.boundingBox())!;
+  const p = (await panel.boundingBox())!;
+  expect(Math.abs(p.x + p.width - (b.x + b.width))).toBeLessThanOrEqual(2);
+  expect(p.y - (b.y + b.height)).toBeGreaterThanOrEqual(0);
+  expect(p.y - (b.y + b.height)).toBeLessThanOrEqual(24);
+});
+
+test('"?" and close share a row at 360px, and Next stays usable with the help open at 320x640', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openWithKeyboard(page);
+  const viewer = page.locator('cc-viewer');
+  const help = (await viewer.getByRole('button', { name: 'Controls help' }).boundingBox())!;
+  const close = (await viewer.getByRole('button', { name: 'Close' }).boundingBox())!;
+  expect(help.y).toBe(close.y);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.keyboard.press('?');
+  await expect(viewer.locator('.help-panel')).toBeVisible();
+  // Playwright の click は、要素が他に覆われていると押せずに失敗する
+  await viewer.getByRole('button', { name: 'Next' }).click({ timeout: 3000 });
+  await expect(viewer.locator('.cc-bar-caption')).toHaveText('Tall');
+});
+
+test('rotation keeps the image point at the center of the view', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openWithKeyboard(page);
+  const image = page.locator('cc-viewer').locator('.renderer-host img');
+  await expect(image).toBeVisible();
+  // 画像を左下へずらす
+  await page.mouse.move(640, 400);
+  await page.mouse.down();
+  await page.mouse.move(580, 430, { steps: 5 });
+  await page.mouse.move(520, 460, { steps: 5 });
+  await page.mouse.up();
+  /** 画面の中心にある画像の点（元画像の画素、画像の中心から） */
+  const centerPoint = () =>
+    image.evaluate((img: HTMLImageElement) => {
+      const host = img.parentElement!.getBoundingClientRect();
+      const m = new DOMMatrix(getComputedStyle(img).transform);
+      const cx = host.left + img.offsetLeft + img.offsetWidth / 2;
+      const cy = host.top + img.offsetTop + img.offsetHeight / 2;
+      const local = m.inverse().transformPoint(
+        new DOMPoint(host.left + host.width / 2 - cx, host.top + host.height / 2 - cy)
+      );
+      const k = img.offsetWidth / img.naturalWidth;
+      return [local.x / k, local.y / k];
+    });
+  const before = await centerPoint();
+  expect(Math.hypot(before[0], before[1])).toBeGreaterThan(10);
+  await page.keyboard.press('r');
+  const after = await centerPoint();
+  expect(after[0]).toBeCloseTo(before[0], 0);
+  expect(after[1]).toBeCloseTo(before[1], 0);
 });

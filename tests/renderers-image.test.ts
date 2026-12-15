@@ -84,17 +84,53 @@ describe("ImageRenderer", () => {
     byLabel("Zoom out").click();
     expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(0deg) scale(0.8)");
 
-    // 回しても拡大は保つ
+    // 回しても見かけの大きさを保つ（fit が 0.5 → 0.375 なので倍率は 0.8 → 0.8 × 0.5 / 0.375）
+    const parts = () => {
+      const m = image.style.transform.match(/translate3d\((-?[\d.e-]+)px, (-?[\d.e-]+)px, 0\) rotate\((\d+)deg\) scale\(([\d.e-]+)\)/)!;
+      return { x: Number(m[1]), y: Number(m[2]), rotation: Number(m[3]), scale: Number(m[4]) };
+    };
     byLabel("Rotate right").click();
-    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(90deg) scale(0.8)");
+    expect(parts().rotation).toBe(90);
+    expect(parts().scale).toBeCloseTo((0.8 * 0.5) / 0.375, 6);
     // 800x600 の枠に、回した後の外形（縦長 1:2）が収まる大きさ
     expect(image.style.width).toBe("600px");
     expect(image.style.height).toBe("300px");
     byLabel("Rotate left").click();
+    expect(parts().scale).toBeCloseTo(0.8, 6);
     byLabel("Rotate left").click();
-    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(270deg) scale(0.8)");
+    expect(parts().rotation).toBe(270);
     renderer.unmount();
     expect(renderer.mediaControls()).toEqual([]);
+  });
+
+  test("rotation keeps the image point at the view center", async () => {
+    const target = host(1280, 800);
+    const renderer = new ImageRenderer();
+    const mounted = renderer.mount(target, item, context());
+    const image = target.querySelector("img")!;
+    Object.defineProperties(image, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } });
+    image.dispatchEvent(new Event("load"));
+    await mounted;
+    const internal = renderer as unknown as { view: { scale: number; x: number; y: number } };
+    internal.view = { scale: 1, x: -120, y: 60 };
+    // 画面の中心にある画像の点（元画像の画素、中心からの位置）
+    const centerPoint = (rotation: number) => {
+      const { scale, x, y } = internal.view;
+      const k = parseFloat(image.style.width) / 1600;
+      const r = (-rotation * Math.PI) / 180;
+      const [ux, uy] = [-x, -y];
+      return [
+        (ux * Math.cos(r) - uy * Math.sin(r)) / (scale * k),
+        (ux * Math.sin(r) + uy * Math.cos(r)) / (scale * k)
+      ];
+    };
+    const before = centerPoint(0);
+    renderer.rotateBy(90);
+    const after = centerPoint(90);
+    expect(after[0]).toBeCloseTo(before[0], 6);
+    expect(after[1]).toBeCloseTo(before[1], 6);
+    expect(before).toEqual([150, -75]);
+    renderer.unmount();
   });
 
   test("initial view fits the natural image size inside the host", async () => {

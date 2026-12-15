@@ -48,6 +48,9 @@ export class CcViewer extends ChuciElement {
   private debugTimer?: ReturnType<typeof setInterval>;
   private previousFocus?: HTMLElement;
   private scrollLocked = false;
+  /** `?` キーで説明を開く前のフォーカス（Esc で説明を閉じたらそこへ戻す） */
+  private helpReturnFocus?: HTMLElement;
+  private captionThreshold = 0;
 
   get index(): number {
     return this.currentIndex;
@@ -85,6 +88,7 @@ export class CcViewer extends ChuciElement {
         true
       );
       this.ownerDocument.addEventListener("focusin", this.onFocusIn, true);
+      this.ownerDocument.defaultView?.addEventListener("resize", this.onResize);
       this.lockScroll();
       backdrop.hidden = false;
     }
@@ -112,6 +116,7 @@ export class CcViewer extends ChuciElement {
       true
     );
     this.ownerDocument.removeEventListener("focusin", this.onFocusIn, true);
+    this.ownerDocument.defaultView?.removeEventListener("resize", this.onResize);
     this.clearRenderer();
     this.items = [];
     this.query(".backdrop")!.hidden = true;
@@ -151,10 +156,19 @@ export class CcViewer extends ChuciElement {
     if (body) body.style.overflow = scrollLock.body;
   }
 
-  /** 帯（キャプションと点）の中にフォーカスがあるか、説明を開いている間は帯を隠さない */
+  /**
+   * 帯（キャプションと点）の中にキーボードのフォーカス（:focus-visible）があるか、説明を
+   * 開いている間は帯を隠さない。マウスやタッチで点を押しただけなら、ふだんどおり隠す
+   */
   private readonly barHeld = (): boolean => {
     const active = this.shadowRoot?.activeElement;
-    if (active instanceof HTMLElement && active.closest(".caption")) return true;
+    if (active instanceof HTMLElement && active.closest(".caption")) {
+      try {
+        if (active.matches(":focus-visible")) return true;
+      } catch {
+        return true;
+      }
+    }
     return this.query(".help-panel")?.hidden === false;
   };
 
@@ -199,10 +213,46 @@ export class CcViewer extends ChuciElement {
     const button = this.query<HTMLButtonElement>(".nav-help");
     const panel = this.query<HTMLElement>(".help-panel");
     if (!button || !panel) return;
+    if (open && panel.hidden) {
+      const active = this.shadowRoot?.activeElement;
+      this.helpReturnFocus = active instanceof HTMLElement ? active : undefined;
+    }
     button.setAttribute("aria-expanded", String(open));
     panel.hidden = !open;
     if (open) this.renderHelp();
     else panel.replaceChildren();
+  }
+
+  /** Esc で説明を閉じ、開く前のフォーカスへ戻す（なければ「?」へ） */
+  private closeHelpRestoringFocus(): void {
+    const back = this.helpReturnFocus;
+    this.helpReturnFocus = undefined;
+    this.setHelpOpen(false);
+    if (back?.isConnected && !back.closest("[hidden]")) back.focus();
+    else this.query<HTMLElement>(".nav-help")?.focus();
+  }
+
+  /** 画面の幅が変わったら、点と「n / N」の切り替えをやり直す */
+  private readonly onResize = (): void => {
+    if (!this.activeMount) return;
+    const width = this.ownerDocument.defaultView?.innerWidth ?? 0;
+    if (counterThreshold(width) !== this.captionThreshold) this.renderCaption();
+  };
+
+  private renderCaption(): void {
+    const item = this.items[this.currentIndex];
+    if (!item) return;
+    const count = this.items.length;
+    const width = this.ownerDocument.defaultView?.innerWidth ?? 0;
+    this.captionThreshold = counterThreshold(width);
+    renderCaptionBar(
+      this.query(".caption")!,
+      captionBarModel(count, item.caption, false, this.captionThreshold),
+      this.currentIndex,
+      count,
+      (i) => this.goTo(i),
+      "viewer"
+    );
   }
 
   /** 今のメディアで使える操作だけを、1 行 1 項目のリストで出す */
@@ -213,9 +263,16 @@ export class CcViewer extends ChuciElement {
     const text = lang.startsWith("ja") ? HELP_TEXT.ja : HELP_TEXT.en;
     const item = this.items[this.currentIndex];
     const renderer = this.activeMount?.renderer;
-    const pointerMedia = item && ["image", "panorama", "3dmodel", "gaussian"].includes(item.type);
+    const pointer =
+      item?.type === "image"
+        ? text.pointerImage
+        : item?.type === "panorama"
+          ? text.pointerPanorama
+          : item?.type === "3dmodel" || item?.type === "gaussian"
+            ? text.pointer3d
+            : [];
     const lines: readonly string[] = [
-      ...(pointerMedia ? text.pointer : []),
+      ...pointer,
       ...text.keys,
       ...(renderer?.zoomBy ? text.zoomKeys : []),
       ...(renderer?.resetView ? text.resetKeys : []),
@@ -339,10 +396,16 @@ export class CcViewer extends ChuciElement {
         .nav-prev { left: 12px; }
         .nav-next { right: 12px; }
         .media-controls > .nav-button { font: 20px/1 sans-serif; }
-        .help-panel, .debug-panel { align-self: flex-start; }
+        /* 説明は「?」の真下に右寄せで出す。左右の 52px（前後ボタンの列）には入れず、前後ボタンを塞がない */
+        .help-panel {
+          align-self: flex-end;
+          margin: 0 52px;
+          max-width: calc(100% - 104px);
+        }
+        .debug-panel { align-self: flex-start; }
+        .toolbar-end { display: flex; flex-wrap: nowrap; gap: 8px; }
         .help-panel ul { margin: 0; padding-left: 1.2em; }
         .help-panel {
-          max-width: 100%;
           box-sizing: border-box;
           padding: 8px 12px;
           background: rgba(0, 0, 0, .85);
@@ -396,8 +459,10 @@ export class CcViewer extends ChuciElement {
           <div class="top-area">
             <div class="toolbar">
               <div class="media-controls"></div>
-              <button class="nav-button nav-help" type="button" aria-label="Controls help" title="Controls help (?)" aria-keyshortcuts="?" aria-expanded="false" aria-controls="cc-viewer-help">?</button>
-              <button class="nav-button nav-close" type="button" aria-label="Close" title="Close (Esc)" aria-keyshortcuts="Escape">×</button>
+              <div class="toolbar-end">
+                <button class="nav-button nav-help" type="button" aria-label="Controls help" title="Controls help (?)" aria-keyshortcuts="?" aria-expanded="false" aria-controls="cc-viewer-help">?</button>
+                <button class="nav-button nav-close" type="button" aria-label="Close" title="Close (Esc)" aria-keyshortcuts="Escape">×</button>
+              </div>
             </div>
             <div class="help-panel" id="cc-viewer-help" role="note" hidden></div>
             <div class="debug-panel" hidden></div>
@@ -445,10 +510,8 @@ export class CcViewer extends ChuciElement {
         break;
       case "Escape":
         // 説明を開いていれば、まず説明だけを閉じる
-        if (this.query(".help-panel")!.hidden === false) {
-          this.setHelpOpen(false);
-          this.query<HTMLElement>(".nav-help")!.focus();
-        } else this.close();
+        if (this.query(".help-panel")!.hidden === false) this.closeHelpRestoringFocus();
+        else this.close();
         break;
       case "?":
         this.setHelpOpen(this.query(".help-panel")!.hidden === true);
@@ -502,17 +565,7 @@ export class CcViewer extends ChuciElement {
     this.currentIndex = index;
     const item = this.items[index];
     const count = this.items.length;
-    const caption = this.query(".caption")!;
-    const width = this.ownerDocument.defaultView?.innerWidth ?? 0;
-    const model = captionBarModel(count, item.caption, false, counterThreshold(width));
-    renderCaptionBar(
-      caption,
-      model,
-      index,
-      count,
-      (i) => this.goTo(i),
-      "viewer"
-    );
+    this.renderCaption();
     this.setBarVisible(true);
     this.query(".nav-prev")!.hidden = count <= 1 || (!this.loop && index === 0);
     this.query(".nav-next")!.hidden =
