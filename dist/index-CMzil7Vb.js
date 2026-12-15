@@ -204,7 +204,7 @@ const Fl = `
     pointerImage: [
       "ドラッグ（1 本指・2 本指・左右のボタン）：移動",
       "ホイール／ピンチ：拡大縮小",
-      "ダブルクリック／ダブルタップ：初期表示に戻す"
+      "ダブルクリック／ダブルタップ：画面に合わせる"
     ],
     pointer3d: [
       "1 本指／左ドラッグ：回転",
@@ -219,7 +219,7 @@ const Fl = `
     ],
     keys: ["← →：前・次", "Esc：閉じる", "?：この説明"],
     zoomKeys: ["+ −：拡大・縮小"],
-    resetKeysImage: ["0：初期表示に戻す"],
+    resetKeysImage: ["0：画面に合わせる"],
     resetKeys3d: ["0：初期の視点に戻す"],
     resetKeysPanorama: ["0：初期の向きに戻す"],
     rotateKeys: ["L R：左・右へ回転"]
@@ -228,7 +228,7 @@ const Fl = `
     pointerImage: [
       "Drag (one or two fingers, left or right button): move",
       "Wheel / pinch: zoom",
-      "Double-click / double-tap: reset view"
+      "Double-click / double-tap: fit to screen"
     ],
     pointer3d: [
       "One finger / left drag: rotate",
@@ -243,7 +243,7 @@ const Fl = `
     ],
     keys: ["← →: previous / next", "Esc: close", "?: this help"],
     zoomKeys: ["+ −: zoom in / out"],
-    resetKeysImage: ["0: reset view"],
+    resetKeysImage: ["0: fit to screen"],
     resetKeys3d: ["0: reset camera"],
     resetKeysPanorama: ["0: reset direction"],
     rotateKeys: ["L R: rotate left / right"]
@@ -23637,7 +23637,7 @@ async function c_(i, e, t) {
       if (i.showTexture !== !1 && u.textureLoadFailed)
         throw new Error("Failed to load a required model texture");
     } else {
-      const { prepareGaussianScene: u } = await import("./gaussian-renderer-BCYVEET0.js");
+      const { prepareGaussianScene: u } = await import("./gaussian-renderer-B5l7PglP.js");
       t.throwIfAborted(), await u(h, i, t, r_, yi);
     }
     t.throwIfAborted();
@@ -24159,14 +24159,14 @@ class Ft extends Ea {
     Ft.activeViewerOwner !== this || Ft.handledViewerCloseEvents.has(e) || (Ft.handledViewerCloseEvents.add(e), Ft.activeViewerOwner = void 0, this.viewerOpen = !1, this.index !== this.viewerIndex && this.goTo(this.viewerIndex, { animate: !1 }), this.resumeAutoplay());
   };
   onPointerDown(e) {
-    if (e.target.closest("button") || e.button !== 0 && e.pointerType !== "touch") return;
+    if (this.pendingTapIndex = void 0, e.target.closest("button") || e.button !== 0 && e.pointerType !== "touch") return;
     this.cancelDragFrame(), this.cancelTransitionEnd();
     const t = this.query("#viewport");
     try {
       t?.setPointerCapture(e.pointerId);
     } catch {
     }
-    this.pendingTapIndex = void 0, this.drag = {
+    this.drag = {
       pointerId: e.pointerId,
       x: e.clientX,
       y: e.clientY,
@@ -24203,9 +24203,11 @@ class Ft extends Ea {
   beyondTapSlop(e, t) {
     return Math.abs(e) > qe.dragThresholdPx || Math.abs(t) > qe.dragThresholdPx;
   }
-  onViewportClick = () => {
-    const e = this.pendingTapIndex;
-    this.pendingTapIndex = void 0, e !== void 0 && this.openViewer(e);
+  onViewportClick = (e) => {
+    const t = this.pendingTapIndex;
+    this.pendingTapIndex = void 0;
+    const n = e.composedPath()[0];
+    n instanceof Element && n.closest("button") || t !== void 0 && this.openViewer(t);
   };
   displayDragPx(e) {
     return !this.loop && (this.index === 0 && e > 0 || this.index === this.items.length - 1 && e < 0) ? e : Math.max(-this.width, Math.min(this.width, e));
@@ -24491,8 +24493,18 @@ const wl = 1.25, Al = "fit";
 function y_(i) {
   const e = "http://www.w3.org/2000/svg", t = i.createElementNS(e, "svg");
   t.setAttribute("viewBox", "0 0 24 24"), t.setAttribute("width", "22"), t.setAttribute("height", "22"), t.setAttribute("aria-hidden", "true");
-  const n = i.createElementNS(e, "path");
-  return n.setAttribute("d", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"), n.setAttribute("fill", "none"), n.setAttribute("stroke", "currentColor"), n.setAttribute("stroke-width", "2"), t.append(n), t;
+  for (const [n, r] of [
+    ["M2.5 4.5h19v15h-19z", "1.5"],
+    // 画面の枠
+    ["M9.5 9h5v6h-5z", "1.5"],
+    // 枠に合わせる絵
+    ["M4 12h4M6.5 10.5 8 12l-1.5 1.5M20 12h-4M17.5 10.5 16 12l1.5 1.5", "1.5"]
+    // 左右から絵へ向かう矢印
+  ]) {
+    const s = i.createElementNS(e, "path");
+    s.setAttribute("d", n), s.setAttribute("fill", "none"), s.setAttribute("stroke", "currentColor"), s.setAttribute("stroke-width", r), s.setAttribute("stroke-linejoin", "round"), t.append(s);
+  }
+  return t;
 }
 class E_ {
   dispose;
@@ -24704,7 +24716,7 @@ async function C_(i) {
     case "3dmodel":
       return new $g();
     case "gaussian": {
-      const { GaussianRenderer: e } = await import("./gaussian-renderer-BCYVEET0.js");
+      const { GaussianRenderer: e } = await import("./gaussian-renderer-B5l7PglP.js");
       return new e();
     }
     default:

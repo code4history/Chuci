@@ -480,6 +480,8 @@ export class CcSwiper extends ChuciElement {
   };
 
   private onPointerDown(event: PointerEvent) {
+    // click の来なかった前のタップの番号は、次の押し下げ（ボタンの上でも）で捨てる
+    this.pendingTapIndex = undefined;
     if ((event.target as HTMLElement).closest("button")) return;
     if (event.button !== 0 && event.pointerType !== "touch") return;
     this.cancelDragFrame();
@@ -490,7 +492,6 @@ export class CcSwiper extends ChuciElement {
     } catch {
       /* capture may be unavailable in DOM shims */
     }
-    this.pendingTapIndex = undefined;
     this.drag = {
       pointerId: event.pointerId,
       x: event.clientX,
@@ -548,9 +549,12 @@ export class CcSwiper extends ChuciElement {
     return Math.abs(dx) > FEEL.dragThresholdPx || Math.abs(dy) > FEEL.dragThresholdPx;
   }
 
-  private onViewportClick = () => {
+  private onViewportClick = (event: Event) => {
     const index = this.pendingTapIndex;
     this.pendingTapIndex = undefined;
+    // 前後ボタンなどの click では開かない（開くのはスライドのタップに続く click だけ）
+    const origin = event.composedPath()[0];
+    if (origin instanceof Element && origin.closest("button")) return;
     if (index !== undefined) void this.openViewer(index);
   };
 

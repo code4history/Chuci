@@ -93,6 +93,31 @@ describe("CcSwiper", () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
+  test("a tap without a following click does not open the viewer from a later button press", () => {
+    const el = makeSwiper(3);
+    const open = vi.spyOn(el, "openViewer").mockResolvedValue();
+    const slide = el.shadowRoot!.querySelector<HTMLElement>('[data-index="0"]')!;
+    slide.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 4, clientX: 10 }));
+    slide.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 4, clientX: 10 }));
+    // click が来ないまま、「次へ」を押す（pointerdown → pointerup → click）
+    const next = el.shadowRoot!.querySelector<HTMLButtonElement>("#next")!;
+    next.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, pointerId: 5 }));
+    next.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, composed: true, pointerId: 5 }));
+    next.click();
+    expect(open).not.toHaveBeenCalled();
+    expect(el.index).toBe(1);
+  });
+
+  test("a button click never opens the viewer even with a pending tap", () => {
+    const el = makeSwiper(3);
+    const open = vi.spyOn(el, "openViewer").mockResolvedValue();
+    const slide = el.shadowRoot!.querySelector<HTMLElement>('[data-index="0"]')!;
+    slide.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 6, clientX: 10 }));
+    slide.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 6, clientX: 10 }));
+    el.shadowRoot!.querySelector<HTMLButtonElement>("#next")!.click();
+    expect(open).not.toHaveBeenCalled();
+  });
+
   test("a vertical drag does not open the viewer", () => {
     const el = makeSwiper(3);
     const open = vi.spyOn(el, "openViewer").mockResolvedValue();

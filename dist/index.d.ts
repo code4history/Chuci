@@ -224,6 +224,13 @@ export { }
 
 declare global {
     interface HTMLElementTagNameMap {
+        'cc-swiper-slide': CcSwiperSlide;
+    }
+}
+
+
+declare global {
+    interface HTMLElementTagNameMap {
         "cc-swiper": CcSwiper;
     }
 }
@@ -232,12 +239,5 @@ declare global {
 declare global {
     interface HTMLElementTagNameMap {
         "cc-viewer": CcViewer;
-    }
-}
-
-
-declare global {
-    interface HTMLElementTagNameMap {
-        'cc-swiper-slide': CcSwiperSlide;
     }
 }

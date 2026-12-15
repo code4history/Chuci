@@ -33,3 +33,19 @@ test('a vertical mouse drag over a slide does not open the viewer', async ({ pag
   await page.mouse.click(200, 100);
   await expect(page.locator('cc-viewer').locator('.backdrop')).toBeVisible();
 });
+
+test('a tap whose click never came does not open the viewer when Next is pressed later', async ({ page }) => {
+  await page.goto('/e2e/fixtures/touch.html');
+  await page.waitForFunction(() => customElements.get('cc-swiper') !== undefined);
+  // click の来ないタップ（pointerdown と pointerup だけ）
+  await page.evaluate(() => {
+    const slide = document.querySelector('#top')!.shadowRoot!.querySelector('.cc-slide img')!;
+    for (const type of ['pointerdown', 'pointerup'])
+      slide.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerId: 7, isPrimary: true, button: 0, clientX: 100, clientY: 100 }));
+  });
+  await page.waitForTimeout(500);
+  await page.locator('#top').locator('#next').click();
+  await page.waitForTimeout(400);
+  await expect(page.locator('cc-viewer').locator('.backdrop')).toBeHidden();
+  await expect(page.locator('#top').locator('.cc-bar-caption')).toHaveText('Two');
+});

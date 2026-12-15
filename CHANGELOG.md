@@ -29,7 +29,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 
 #### 2.0 の追加
 - 元メディアからサムネイルを生成する `generateThumbnail` API を追加。`thumbnail-url` がないスライドでは IndexedDB の保存済みサムネイルを使い、なければ裏で 1 件ずつ生成する。ブラウザ上の作成ツールからも同じ API を呼べる。
-- 画像ビューアに拡大・縮小・元の大きさ・左右回転のボタン（44px）と、キー操作（`+` `-` `0` `L` `R`）を追加（1.x の viewer.js にあった操作）。ビューアに操作の説明を出す「?」ボタンを追加（キー `?`。今のメディアで使える操作だけを一覧で出し、Esc でまず説明を閉じる）。操作のボタンは右上の 1 列にまとめ、狭い画面では折り返す。拡大も移動もしていない状態で回すと全体が収まるよう合わせ直し、拡大や移動をしてから回すと画面の中心にある画像の点と見かけの大きさを保つ。帯が隠れたりボタン・点が作り直されたりしても、フォーカスはページへ落とさない。説明は「?」の下に出し、ポインタの操作もメディアごとに出し分ける。
+- 画像ビューアに拡大・縮小・画面に合わせる・左右回転のボタン（44px）と、キー操作（`+` `-` `0` `L` `R`）を追加（1.x の viewer.js にあった操作）。ビューアに操作の説明を出す「?」ボタンを追加（キー `?`。今のメディアで使える操作だけを一覧で出し、Esc でまず説明を閉じる）。操作のボタンは右上の 1 列にまとめ、狭い画面では折り返す。拡大も移動もしていない状態で回すと全体が収まるよう合わせ直し、拡大や移動をしてから回すと画面の中心にある画像の点と見かけの大きさを保つ。帯が隠れたりボタン・点が作り直されたりしても、フォーカスはページへ落とさない。説明は「?」の下に出し、ポインタの操作もメディアごとに出し分ける。
 - キーボードだけで使えるようにした。フォーカスした `cc-swiper` や今のスライドで Enter・Space を押すとビューアが開き、スライド・サムネイルは Tab で辿れる。今のスライドは読み上げで知らせる（自動送り中は知らせない）。
 - ビューアをモーダルにした（`aria-modal="true"`、Tab・Shift+Tab は中で循環、開いている間は裏のページがスクロールしない、閉じると開いた元へフォーカスを戻す）。
 - 自動送りは、マウスのポインタが上にある間・キーボードのフォーカス（`:focus-visible`）が中にある間・OS で「視差効果を減らす」設定のときは止まる。止める・再開するボタンを左下に出す。
@@ -44,7 +44,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - キャプション帯の点を押してもフォーカスが失われないようにし、当たり判定を 24px 四方に広げた。ビューアのボタンは帯が消えても不透明度 0.6 までしか薄くしない。帯の中にキーボードのフォーカスがある間は帯を隠さず、キー操作やフォーカスの移動で帯を出し直す。幅 480px 未満では 5 件以上で点の代わりに `n / N` を出し、幅が変わったら切り替え直す。
 - YouTube の iframe に `referrerpolicy="strict-origin-when-cross-origin"` と `allow` を付けた。
 - タッチでスライドを叩いて開いた直後に、指の下にあるビューアのボタン（閉じる・「?」）が押されていた問題を修正（ビューアは pointerup ではなく続く click で開く）。縦になぞっただけでもビューアが開いていた問題を修正（縦横どちらかで 8px を超えて動いたら開かない）。
-- スライダーの 1 行のキャプションは、省略された全文を `title` で読めるようにした。画像ビューアの「全体を収める」ボタンは、倍率と取り違えないよう四隅の括弧の図にした。
+- スライダーの 1 行のキャプションは、省略された全文を `title` で読めるようにした。画像ビューアの「画面に合わせる」ボタンは、倍率と取り違えないよう、枠の中へ向かう矢印の図にした。
 
 ### English
 
@@ -64,7 +64,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 
 #### 2.0 added
 - Added the `generateThumbnail` API for creating thumbnails from source media. Slides without `thumbnail-url` use cached thumbnails from IndexedDB or generate them sequentially in the background. Browser-based authoring tools can call the same API.
-- Added zoom in, zoom out, reset, and rotate left/right buttons (44 px) and keys (`+` `-` `0` `L` `R`) to the image viewer, restoring the operations that 1.x had through viewer.js. A "?" button (key `?`) lists the controls that apply to the current media; Escape closes the help first. The viewer buttons share one toolbar row at the top right, which wraps on narrow screens. Rotating the fitted view fits the rotated image again so the whole picture stays visible; after zooming or panning, rotating keeps the image point at the center and its apparent size. Focus no longer falls to the page when the bar hides or controls are rebuilt. The help appears below the "?" button and lists pointer controls per media type.
+- Added zoom in, zoom out, fit to screen, and rotate left/right buttons (44 px) and keys (`+` `-` `0` `L` `R`) to the image viewer, restoring the operations that 1.x had through viewer.js. A "?" button (key `?`) lists the controls that apply to the current media; Escape closes the help first. The viewer buttons share one toolbar row at the top right, which wraps on narrow screens. Rotating the fitted view fits the rotated image again so the whole picture stays visible; after zooming or panning, rotating keeps the image point at the center and its apparent size. Focus no longer falls to the page when the bar hides or controls are rebuilt. The help appears below the "?" button and lists pointer controls per media type.
 - Keyboard support: Enter or Space on a focused `cc-swiper` or its current slide opens the viewer, and slides and thumbnails are reachable with Tab. The current slide is announced (not during autoplay).
 - The viewer is now modal: `aria-modal="true"`, Tab and Shift+Tab cycle inside it, the page behind it does not scroll, and focus returns to the opener when it closes.
 - Autoplay pauses while a mouse pointer is over the carousel, while keyboard focus (`:focus-visible`) is inside it, and when the user prefers reduced motion. A stop/start button is shown at the bottom left.
@@ -79,7 +79,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - Pressing a caption-bar dot keeps focus on it, and dots have a 24 × 24 px target. Viewer buttons fade only to 0.6 opacity when the bar hides. The bar stays while keyboard focus is inside it and reappears on key presses and focus changes. Below 480 px wide, five or more items show `n / N` instead of dots, and resizing switches again.
 - The YouTube iframe sets `referrerpolicy="strict-origin-when-cross-origin"` and an `allow` list.
 - Tapping a slide no longer presses the viewer button (close or "?") that appears under the finger: the viewer now opens on the following `click` instead of `pointerup`. A vertical drag no longer opens the viewer (moving more than 8 px in either direction cancels the tap).
-- The one-line carousel caption shows its full text in a `title`. The image viewer's "fit to screen" button uses a four-corner icon so it is not mistaken for a zoom level.
+- The one-line carousel caption shows its full text in a `title`. The image viewer's "fit to screen" button shows arrows pointing into a frame, so it is not mistaken for a zoom level or full screen.
 
 ## [1.0.3] - 2026-12-07
 

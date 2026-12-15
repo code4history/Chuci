@@ -31,7 +31,7 @@ export const HELP_TEXT = {
     pointerImage: [
       "ドラッグ（1 本指・2 本指・左右のボタン）：移動",
       "ホイール／ピンチ：拡大縮小",
-      "ダブルクリック／ダブルタップ：初期表示に戻す"
+      "ダブルクリック／ダブルタップ：画面に合わせる"
     ],
     pointer3d: [
       "1 本指／左ドラッグ：回転",
@@ -46,7 +46,7 @@ export const HELP_TEXT = {
     ],
     keys: ["← →：前・次", "Esc：閉じる", "?：この説明"],
     zoomKeys: ["+ −：拡大・縮小"],
-    resetKeysImage: ["0：初期表示に戻す"],
+    resetKeysImage: ["0：画面に合わせる"],
     resetKeys3d: ["0：初期の視点に戻す"],
     resetKeysPanorama: ["0：初期の向きに戻す"],
     rotateKeys: ["L R：左・右へ回転"]
@@ -55,7 +55,7 @@ export const HELP_TEXT = {
     pointerImage: [
       "Drag (one or two fingers, left or right button): move",
       "Wheel / pinch: zoom",
-      "Double-click / double-tap: reset view"
+      "Double-click / double-tap: fit to screen"
     ],
     pointer3d: [
       "One finger / left drag: rotate",
@@ -70,7 +70,7 @@ export const HELP_TEXT = {
     ],
     keys: ["← →: previous / next", "Esc: close", "?: this help"],
     zoomKeys: ["+ −: zoom in / out"],
-    resetKeysImage: ["0: reset view"],
+    resetKeysImage: ["0: fit to screen"],
     resetKeys3d: ["0: reset camera"],
     resetKeysPanorama: ["0: reset direction"],
     rotateKeys: ["L R: rotate left / right"]

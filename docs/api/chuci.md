@@ -39,7 +39,9 @@ that returns to the carousel after a mouse-opened viewer closes does not pause i
   is exposed as `role="region"` with `aria-roledescription="carousel"`. Set
   `aria-label` to name it; otherwise "Media carousel" is used.
 - Left and Right Arrow move between slides. Enter or Space on the carousel or on
-  the current slide opens the viewer. The current slide and the thumbnails are
+  the current slide opens the viewer. A tap or click on a slide opens it (on the
+  `click` that follows the release); moving more than 8 px in either direction
+  (a swipe, or a vertical drag over a map) does not. The current slide and the thumbnails are
   reachable with Tab; Enter or Space on a thumbnail selects it.
 - The current slide is announced through a polite live region, except while
   autoplay is running.
@@ -124,11 +126,11 @@ closing it returns focus to the element that opened it.
 | Escape | Close |
 | `?` | Show or hide the controls help |
 | `+` / `-` | Zoom in / out (images) |
-| `0` | Fit the image to the screen again (images; resets the view of 3D media) |
+| `0` | Fit to screen (images; resets the view of 3D media) |
 | `L` / `R` | Rotate left / right by 90° (images) |
 
-The image viewer also shows zoom in, zoom out, reset, rotate left, and rotate
-right buttons in the toolbar at the top right, next to the "?" and close
+The image viewer also shows zoom in, zoom out, fit to screen, rotate left, and
+rotate right buttons in the toolbar at the top right, next to the "?" and close
 buttons; the toolbar wraps on narrow screens, keeping "?" and close on the same
 row. Rotating the fitted view (no zoom, no pan) fits the rotated image again so
 the whole picture stays visible, which is how a sideways photo is turned
@@ -382,8 +384,8 @@ If the host page sets a CSP, add the source expressions needed by the features y
 | One-finger drag / left-mouse drag | Pan | Rotate around the target | Look around in the grab direction |
 | Mouse wheel / pinch | Zoom around the pointer or fingers | Move closer or farther | Change the field of view |
 | Two-finger drag / right-mouse drag | Pan | Pan parallel to the view | No action |
-| Double-click / double-tap | Reset the initial view | Reset the initial camera | Reset the initial direction |
-| Buttons / keys | Zoom, reset, rotate (`+` `-` `0` `L` `R`) | Reset (`0`) | Reset (`0`) |
+| Double-click / double-tap | Fit to screen | Reset the initial camera | Reset the initial direction |
+| Buttons / keys | Zoom, fit to screen, rotate (`+` `-` `0` `L` `R`) | Reset (`0`) | Reset (`0`) |
 
 The toolbar (media controls, "?" help, and close) is at the top right and
 navigation buttons are at the left and right edges. A shared spinner and error

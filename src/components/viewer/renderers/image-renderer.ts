@@ -38,7 +38,10 @@ interface ImageControl {
   run: () => void;
 }
 
-/** 「全体を収める」の印（四隅の括弧）。倍率の表示と取り違えないよう、文字ではなく図にする */
+/**
+ * 「画面に合わせる」の印：画面の枠と、その中の絵へ左右から向かう矢印。
+ * 倍率の表示（1×）や全画面の印（四隅の括弧）と取り違えないよう、枠の中へ収める形にする
+ */
 const FIT_ICON = "fit";
 function fitIcon(doc: Document): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
@@ -47,12 +50,19 @@ function fitIcon(doc: Document): SVGSVGElement {
   svg.setAttribute("width", "22");
   svg.setAttribute("height", "22");
   svg.setAttribute("aria-hidden", "true");
-  const path = doc.createElementNS(ns, "path");
-  path.setAttribute("d", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
-  path.setAttribute("fill", "none");
-  path.setAttribute("stroke", "currentColor");
-  path.setAttribute("stroke-width", "2");
-  svg.append(path);
+  for (const [d, width] of [
+    ["M2.5 4.5h19v15h-19z", "1.5"], // 画面の枠
+    ["M9.5 9h5v6h-5z", "1.5"], // 枠に合わせる絵
+    ["M4 12h4M6.5 10.5 8 12l-1.5 1.5M20 12h-4M17.5 10.5 16 12l1.5 1.5", "1.5"] // 左右から絵へ向かう矢印
+  ] as const) {
+    const path = doc.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", width);
+    path.setAttribute("stroke-linejoin", "round");
+    svg.append(path);
+  }
   return svg;
 }
 
