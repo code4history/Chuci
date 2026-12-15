@@ -50,6 +50,7 @@ export class CcViewer extends ChuciElement {
   private scrollLocked = false;
   /** `?` キーで説明を開く前のフォーカス（Esc で説明を閉じたらそこへ戻す） */
   private helpReturnFocus?: HTMLElement;
+  private pendingControlFocus?: string;
   private captionThreshold = 0;
 
   get index(): number {
@@ -245,14 +246,23 @@ export class CcViewer extends ChuciElement {
     const count = this.items.length;
     const width = this.ownerDocument.defaultView?.innerWidth ?? 0;
     this.captionThreshold = counterThreshold(width);
+    const caption = this.query(".caption")!;
+    const active = this.shadowRoot?.activeElement;
+    const hadFocus = active instanceof HTMLElement && caption.contains(active);
     renderCaptionBar(
-      this.query(".caption")!,
+      caption,
       captionBarModel(count, item.caption, false, this.captionThreshold),
       this.currentIndex,
       count,
       (i) => this.goTo(i),
       "viewer"
     );
+    // 点は同じ番号の点へ renderCaptionBar が戻す。点が「n / N」に替わったらその欄へ、無ければ描画面へ
+    const now = this.shadowRoot?.activeElement;
+    if (hadFocus && !(now instanceof HTMLElement && caption.contains(now))) {
+      const counter = caption.querySelector<HTMLElement>(".cc-bar-counter");
+      (counter ?? this.query<HTMLElement>(".content"))?.focus({ preventScroll: true });
+    }
   }
 
   /** 今のメディアで使える操作だけを、1 行 1 項目のリストで出す */
@@ -263,6 +273,12 @@ export class CcViewer extends ChuciElement {
     const text = lang.startsWith("ja") ? HELP_TEXT.ja : HELP_TEXT.en;
     const item = this.items[this.currentIndex];
     const renderer = this.activeMount?.renderer;
+    const reset =
+      item?.type === "image"
+        ? text.resetKeysImage
+        : item?.type === "panorama"
+          ? text.resetKeysPanorama
+          : text.resetKeys3d;
     const pointer =
       item?.type === "image"
         ? text.pointerImage
@@ -275,7 +291,7 @@ export class CcViewer extends ChuciElement {
       ...pointer,
       ...text.keys,
       ...(renderer?.zoomBy ? text.zoomKeys : []),
-      ...(renderer?.resetView ? text.resetKeys : []),
+      ...(renderer?.resetView ? reset : []),
       ...(renderer?.rotateBy ? text.rotateKeys : [])
     ];
     const list = this.ownerDocument.createElement("ul");
@@ -554,13 +570,34 @@ export class CcViewer extends ChuciElement {
     this.dispatch("cc-viewer-index-change", { index });
   }
 
+  /** 中のフォーカスを失う前に、ビューアの描画面（.content）へ逃がす。BODY へ落とさない */
+  private rescueFocus(region: HTMLElement): void {
+    const active = this.shadowRoot?.activeElement;
+    if (active instanceof HTMLElement && region.contains(active))
+      this.query<HTMLElement>(".content")?.focus({ preventScroll: true });
+  }
+
+  private restoreControlFocus(controls: HTMLElement[]): void {
+    const wanted = this.pendingControlFocus;
+    this.pendingControlFocus = undefined;
+    if (!wanted || this.shadowRoot?.activeElement !== this.query(".content")) return;
+    controls.find((control) => control.className === wanted)?.focus({ preventScroll: true });
+  }
+
   private readonly setBarVisible = (visible: boolean): void => {
     const caption = this.query(".caption")!;
+    if (!visible) this.rescueFocus(caption);
     caption.hidden = !visible || !caption.firstElementChild;
     this.query(".backdrop")!.classList.toggle("bar-hidden", !visible);
   };
 
   private showItem(index: number): void {
+    // 画像の操作ボタンにフォーカスがあれば、作り直した後に同じ種類のボタンへ戻す
+    const controls = this.query<HTMLElement>(".media-controls")!;
+    const active = this.shadowRoot?.activeElement;
+    this.pendingControlFocus =
+      active instanceof HTMLElement && controls.contains(active) ? active.className : undefined;
+    this.rescueFocus(controls);
     this.clearRenderer();
     this.currentIndex = index;
     const item = this.items[index];
@@ -600,6 +637,8 @@ export class CcViewer extends ChuciElement {
         return;
       }
       mount.renderer = renderer;
+      // 描画部ができたら、使える操作（0 の行など）で説明を描き直す
+      this.renderHelp();
       if (renderer.reservesBottomBar) {
         this.query(".viewport")!.classList.add("reserve-bottom-bar");
       } else {
@@ -627,6 +666,7 @@ export class CcViewer extends ChuciElement {
       const controls = renderer.mediaControls?.() ?? [];
       for (const control of controls) control.classList.add("nav-button");
       this.query(".media-controls")!.replaceChildren(...controls);
+      this.restoreControlFocus(controls);
       this.renderHelp();
       if (item.debugMode) this.refreshDebug(mount);
     } catch (error) {

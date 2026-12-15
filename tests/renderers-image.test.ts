@@ -103,6 +103,22 @@ describe("ImageRenderer", () => {
     expect(renderer.mediaControls()).toEqual([]);
   });
 
+  test("rotating the fitted view refits so the whole image stays visible", async () => {
+    const target = host(1280, 800);
+    const renderer = new ImageRenderer();
+    const mounted = renderer.mount(target, item, context());
+    const image = target.querySelector("img")!;
+    Object.defineProperties(image, { naturalWidth: { value: 3072 }, naturalHeight: { value: 1728 } });
+    image.dispatchEvent(new Event("load"));
+    await mounted;
+    renderer.rotateBy(90);
+    expect(image.style.transform).toBe("translate3d(0px, 0px, 0) rotate(90deg) scale(1)");
+    // 回した後の外形（縦 1:幅 0.5625）が 1280x800 に収まる：見かけは幅 450 × 高さ 800
+    expect(image.style.width).toBe("800px");
+    expect(image.style.height).toBe("450px");
+    renderer.unmount();
+  });
+
   test("rotation keeps the image point at the view center", async () => {
     const target = host(1280, 800);
     const renderer = new ImageRenderer();

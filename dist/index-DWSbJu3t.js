@@ -108,7 +108,7 @@ function Ul(i, e, t, n, r, s) {
   const d = document.createElement("div");
   if (d.className = "cc-bar-indicator", e.indicator === "counter") {
     const u = document.createElement("span");
-    u.className = "cc-bar-counter", u.textContent = `${t + 1} / ${n}`, d.appendChild(u);
+    u.className = "cc-bar-counter", u.tabIndex = -1, u.textContent = `${t + 1} / ${n}`, d.appendChild(u);
   } else if (e.indicator === "dots")
     for (let u = 0; u < n; u++) {
       const f = document.createElement("button");
@@ -219,7 +219,9 @@ const Nl = `
     ],
     keys: ["← →：前・次", "Esc：閉じる", "?：この説明"],
     zoomKeys: ["+ −：拡大・縮小"],
-    resetKeys: ["0：初期表示に戻す"],
+    resetKeysImage: ["0：初期表示に戻す"],
+    resetKeys3d: ["0：初期の視点に戻す"],
+    resetKeysPanorama: ["0：初期の向きに戻す"],
     rotateKeys: ["L R：左・右へ回転"]
   },
   en: {
@@ -241,7 +243,9 @@ const Nl = `
     ],
     keys: ["← →: previous / next", "Esc: close", "?: this help"],
     zoomKeys: ["+ −: zoom in / out"],
-    resetKeys: ["0: reset view"],
+    resetKeysImage: ["0: reset view"],
+    resetKeys3d: ["0: reset camera"],
+    resetKeysPanorama: ["0: reset direction"],
     rotateKeys: ["L R: rotate left / right"]
   }
 };
@@ -23633,7 +23637,7 @@ async function l_(i, e, t) {
       if (i.showTexture !== !1 && u.textureLoadFailed)
         throw new Error("Failed to load a required model texture");
     } else {
-      const { prepareGaussianScene: u } = await import("./gaussian-renderer-D2miLnmT.js");
+      const { prepareGaussianScene: u } = await import("./gaussian-renderer-CRL5fa-P.js");
       t.throwIfAborted(), await u(h, i, t, i_, yi);
     }
     t.throwIfAborted();
@@ -24548,24 +24552,30 @@ class b_ {
     }), this.renderView());
   }
   /**
-   * Rotate around the view center. The image point at the center stays there, and the
-   * apparent size is kept even though the fitted size changes (within the zoom limits).
+   * Rotate around the view center. In the fitted view (zoom 1, no pan) the rotated image is
+   * fitted again so the whole picture stays visible. Otherwise the image point at the center
+   * stays there and the apparent size is kept even though the fitted size changes (within the
+   * zoom limits).
    */
   rotateBy(e) {
     const t = this.image;
     if (!t) return;
-    const n = () => t.naturalWidth ? parseFloat(t.style.width) / t.naturalWidth : 1, r = n();
+    if (this.view.scale === 1 && this.view.x === 0 && this.view.y === 0) {
+      this.rotation = ((this.rotation + e) % 360 + 360) % 360, this.refit ? this.refit() : this.renderView();
+      return;
+    }
+    const r = () => t.naturalWidth ? parseFloat(t.style.width) / t.naturalWidth : 1, s = r();
     this.rotation = ((this.rotation + e) % 360 + 360) % 360;
-    const { scale: s, x: a, y: o } = this.view;
+    const { scale: a, x: o, y: c } = this.view;
     this.refit?.();
-    const c = n(), l = Math.min(
+    const l = r(), h = Math.min(
       qe.imageMaxZoom,
-      Math.max(qe.imageMinZoom, r > 0 && c > 0 ? s * r / c : s)
-    ), h = r > 0 ? l * c / (s * r) : 1, d = e * Math.PI / 180, u = Math.round(Math.cos(d)), f = Math.round(Math.sin(d));
+      Math.max(qe.imageMinZoom, s > 0 && l > 0 ? a * s / l : a)
+    ), d = s > 0 ? h * l / (a * s) : 1, u = e * Math.PI / 180, f = Math.round(Math.cos(u)), _ = Math.round(Math.sin(u));
     this.view = {
-      scale: l,
-      x: (a * u - o * f) * h + 0,
-      y: (a * f + o * u) * h + 0
+      scale: h,
+      x: (o * f - c * _) * d + 0,
+      y: (o * _ + c * f) * d + 0
     }, this.renderView();
   }
   mediaControls() {
@@ -24678,7 +24688,7 @@ async function A_(i) {
     case "3dmodel":
       return new Kg();
     case "gaussian": {
-      const { GaussianRenderer: e } = await import("./gaussian-renderer-D2miLnmT.js");
+      const { GaussianRenderer: e } = await import("./gaussian-renderer-CRL5fa-P.js");
       return new e();
     }
     default:
@@ -24704,6 +24714,7 @@ class qa extends Ea {
   scrollLocked = !1;
   /** `?` キーで説明を開く前のフォーカス（Esc で説明を閉じたらそこへ戻す） */
   helpReturnFocus;
+  pendingControlFocus;
   captionThreshold = 0;
   get index() {
     return this.currentIndex;
@@ -24830,31 +24841,35 @@ class qa extends Ea {
     const e = this.items[this.currentIndex];
     if (!e) return;
     const t = this.items.length, n = this.ownerDocument.defaultView?.innerWidth ?? 0;
-    this.captionThreshold = Ns(n), Ul(
-      this.query(".caption"),
+    this.captionThreshold = Ns(n);
+    const r = this.query(".caption"), s = this.shadowRoot?.activeElement, a = s instanceof HTMLElement && r.contains(s);
+    Ul(
+      r,
       Il(t, e.caption, !1, this.captionThreshold),
       this.currentIndex,
       t,
-      (r) => this.goTo(r),
+      (c) => this.goTo(c),
       "viewer"
     );
+    const o = this.shadowRoot?.activeElement;
+    a && !(o instanceof HTMLElement && r.contains(o)) && (r.querySelector(".cc-bar-counter") ?? this.query(".content"))?.focus({ preventScroll: !0 });
   }
   /** 今のメディアで使える操作だけを、1 行 1 項目のリストで出す */
   renderHelp() {
     const e = this.query(".help-panel");
     if (!e || e.hidden) return;
-    const n = (this.ownerDocument.defaultView?.navigator.language ?? "").startsWith("ja") ? co.ja : co.en, r = this.items[this.currentIndex], s = this.activeMount?.renderer, o = [
+    const n = (this.ownerDocument.defaultView?.navigator.language ?? "").startsWith("ja") ? co.ja : co.en, r = this.items[this.currentIndex], s = this.activeMount?.renderer, a = r?.type === "image" ? n.resetKeysImage : r?.type === "panorama" ? n.resetKeysPanorama : n.resetKeys3d, c = [
       ...r?.type === "image" ? n.pointerImage : r?.type === "panorama" ? n.pointerPanorama : r?.type === "3dmodel" || r?.type === "gaussian" ? n.pointer3d : [],
       ...n.keys,
       ...s?.zoomBy ? n.zoomKeys : [],
-      ...s?.resetView ? n.resetKeys : [],
+      ...s?.resetView ? a : [],
       ...s?.rotateBy ? n.rotateKeys : []
-    ], c = this.ownerDocument.createElement("ul");
-    for (const l of o) {
-      const h = this.ownerDocument.createElement("li");
-      h.textContent = l, c.append(h);
+    ], l = this.ownerDocument.createElement("ul");
+    for (const h of c) {
+      const d = this.ownerDocument.createElement("li");
+      d.textContent = h, l.append(d);
     }
-    e.replaceChildren(c);
+    e.replaceChildren(l);
   }
   disconnectedCallback() {
     this.close(), super.disconnectedCallback();
@@ -25102,21 +25117,31 @@ class qa extends Ea {
   goTo(e) {
     !this.activeMount || e === this.index || (this.showItem(e), this.dispatch("cc-viewer-index-change", { index: e }));
   }
+  /** 中のフォーカスを失う前に、ビューアの描画面（.content）へ逃がす。BODY へ落とさない */
+  rescueFocus(e) {
+    const t = this.shadowRoot?.activeElement;
+    t instanceof HTMLElement && e.contains(t) && this.query(".content")?.focus({ preventScroll: !0 });
+  }
+  restoreControlFocus(e) {
+    const t = this.pendingControlFocus;
+    this.pendingControlFocus = void 0, !(!t || this.shadowRoot?.activeElement !== this.query(".content")) && e.find((n) => n.className === t)?.focus({ preventScroll: !0 });
+  }
   setBarVisible = (e) => {
     const t = this.query(".caption");
-    t.hidden = !e || !t.firstElementChild, this.query(".backdrop").classList.toggle("bar-hidden", !e);
+    e || this.rescueFocus(t), t.hidden = !e || !t.firstElementChild, this.query(".backdrop").classList.toggle("bar-hidden", !e);
   };
   showItem(e) {
-    this.clearRenderer(), this.currentIndex = e;
-    const t = this.items[e], n = this.items.length;
-    this.renderCaption(), this.setBarVisible(!0), this.query(".nav-prev").hidden = n <= 1 || !this.loop && e === 0, this.query(".nav-next").hidden = n <= 1 || !this.loop && e === n - 1;
-    const r = this.ownerDocument.createElement("div");
-    r.className = "renderer-host", this.query(".content").append(r);
-    const s = { host: r, controller: new AbortController() };
-    this.activeMount = s, this.query(".spinner").hidden = !1, t.debugMode && (this.refreshDebug(s), this.debugTimer = setInterval(
-      () => this.refreshDebug(s),
+    const t = this.query(".media-controls"), n = this.shadowRoot?.activeElement;
+    this.pendingControlFocus = n instanceof HTMLElement && t.contains(n) ? n.className : void 0, this.rescueFocus(t), this.clearRenderer(), this.currentIndex = e;
+    const r = this.items[e], s = this.items.length;
+    this.renderCaption(), this.setBarVisible(!0), this.query(".nav-prev").hidden = s <= 1 || !this.loop && e === 0, this.query(".nav-next").hidden = s <= 1 || !this.loop && e === s - 1;
+    const a = this.ownerDocument.createElement("div");
+    a.className = "renderer-host", this.query(".content").append(a);
+    const o = { host: a, controller: new AbortController() };
+    this.activeMount = o, this.query(".spinner").hidden = !1, r.debugMode && (this.refreshDebug(o), this.debugTimer = setInterval(
+      () => this.refreshDebug(o),
       R_
-    )), this.mountRenderer(s, t), this.renderHelp();
+    )), this.mountRenderer(o, r), this.renderHelp();
   }
   async mountRenderer(e, t) {
     try {
@@ -25125,7 +25150,7 @@ class qa extends Ea {
         n.unmount();
         return;
       }
-      if (e.renderer = n, n.reservesBottomBar ? this.query(".viewport").classList.add("reserve-bottom-bar") : (this.barVisibility = new S_(
+      if (e.renderer = n, this.renderHelp(), n.reservesBottomBar ? this.query(".viewport").classList.add("reserve-bottom-bar") : (this.barVisibility = new S_(
         this.setBarVisible,
         void 0,
         void 0,
@@ -25142,7 +25167,7 @@ class qa extends Ea {
       }), this.activeMount !== e) return;
       const r = n.mediaControls?.() ?? [];
       for (const s of r) s.classList.add("nav-button");
-      this.query(".media-controls").replaceChildren(...r), this.renderHelp(), t.debugMode && this.refreshDebug(e);
+      this.query(".media-controls").replaceChildren(...r), this.restoreControlFocus(r), this.renderHelp(), t.debugMode && this.refreshDebug(e);
     } catch (n) {
       this.reportRendererError(e, n);
     } finally {

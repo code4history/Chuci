@@ -93,6 +93,7 @@ export declare class CcViewer extends ChuciElement {
     private scrollLocked;
     /** `?` キーで説明を開く前のフォーカス（Esc で説明を閉じたらそこへ戻す） */
     private helpReturnFocus?;
+    private pendingControlFocus?;
     private captionThreshold;
     get index(): number;
     open(items: MediaItemInput[], index?: number, opts?: {
@@ -129,6 +130,9 @@ export declare class CcViewer extends ChuciElement {
     private readonly onKeyDown;
     private step;
     private goTo;
+    /** 中のフォーカスを失う前に、ビューアの描画面（.content）へ逃がす。BODY へ落とさない */
+    private rescueFocus;
+    private restoreControlFocus;
     private readonly setBarVisible;
     private showItem;
     private mountRenderer;
@@ -216,14 +220,14 @@ export { }
 
 declare global {
     interface HTMLElementTagNameMap {
-        "cc-swiper": CcSwiper;
+        'cc-swiper-slide': CcSwiperSlide;
     }
 }
 
 
 declare global {
     interface HTMLElementTagNameMap {
-        'cc-swiper-slide': CcSwiperSlide;
+        "cc-swiper": CcSwiper;
     }
 }
 

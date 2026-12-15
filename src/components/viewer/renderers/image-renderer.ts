@@ -182,12 +182,22 @@ export class ImageRenderer implements MediaRenderer {
   }
 
   /**
-   * Rotate around the view center. The image point at the center stays there, and the
-   * apparent size is kept even though the fitted size changes (within the zoom limits).
+   * Rotate around the view center. In the fitted view (zoom 1, no pan) the rotated image is
+   * fitted again so the whole picture stays visible. Otherwise the image point at the center
+   * stays there and the apparent size is kept even though the fitted size changes (within the
+   * zoom limits).
    */
   rotateBy(degrees: number): void {
     const image = this.image;
     if (!image) return;
+    const fitted = this.view.scale === 1 && this.view.x === 0 && this.view.y === 0;
+    if (fitted) {
+      // 横倒しの写真を起こして全体を見る：回した後も全体が収まる fit のまま
+      this.rotation = (((this.rotation + degrees) % 360) + 360) % 360;
+      if (this.refit) this.refit();
+      else this.renderView();
+      return;
+    }
     const fitScale = () =>
       image.naturalWidth ? parseFloat(image.style.width) / image.naturalWidth : 1;
     const before = fitScale();

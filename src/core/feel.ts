@@ -46,7 +46,9 @@ export const HELP_TEXT = {
     ],
     keys: ["← →：前・次", "Esc：閉じる", "?：この説明"],
     zoomKeys: ["+ −：拡大・縮小"],
-    resetKeys: ["0：初期表示に戻す"],
+    resetKeysImage: ["0：初期表示に戻す"],
+    resetKeys3d: ["0：初期の視点に戻す"],
+    resetKeysPanorama: ["0：初期の向きに戻す"],
     rotateKeys: ["L R：左・右へ回転"]
   },
   en: {
@@ -68,7 +70,9 @@ export const HELP_TEXT = {
     ],
     keys: ["← →: previous / next", "Esc: close", "?: this help"],
     zoomKeys: ["+ −: zoom in / out"],
-    resetKeys: ["0: reset view"],
+    resetKeysImage: ["0: reset view"],
+    resetKeys3d: ["0: reset camera"],
+    resetKeysPanorama: ["0: reset direction"],
     rotateKeys: ["L R: rotate left / right"]
   }
 } as const;

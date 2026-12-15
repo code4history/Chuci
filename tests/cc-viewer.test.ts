@@ -429,6 +429,66 @@ describe("cc-viewer", () => {
     }
   });
 
+  test("focus in the bar moves to the media when the bar hides", async () => {
+    vi.useFakeTimers();
+    viewer.open([item, item, item], 0, { loop: true });
+    await flush();
+    const dot = root.querySelectorAll<HTMLButtonElement>(".cc-bar-dot")[1];
+    dot.focus();
+    dot.click();
+    await flush();
+    vi.advanceTimersByTime(FEEL.barHideDelayMs);
+    expect(el(".caption").hidden).toBe(true);
+    expect(root.activeElement).toBe(el(".content"));
+  });
+
+  test("a focused dot moves to the n / N field when a resize turns dots into a counter", () => {
+    const width = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+      viewer.open([item, item, item, item, item], 0, { loop: true });
+      root.querySelectorAll<HTMLButtonElement>(".cc-bar-dot")[0].focus();
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
+      window.dispatchEvent(new Event("resize"));
+      expect(root.activeElement).toBe(el(".cc-bar-counter"));
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+    }
+  });
+
+  test("help shows the reset key in the media's own words once the renderer is ready", async () => {
+    createRenderer.mockImplementation(async () => ({ ...fakeRenderer(), resetView: vi.fn() }));
+    viewer.open([{ ...item, type: "3dmodel" }, { ...item, type: "panorama" }], 0, { loop: true });
+    key("?");
+    await flush();
+    const lines = () => [...root.querySelectorAll(".help-panel li")].map((li) => li.textContent);
+    expect(lines()).toContain("0: reset camera");
+    expect(lines()).toContain("Double-click / double-tap: reset camera");
+    key("ArrowRight");
+    await flush();
+    expect(lines()).toContain("0: reset direction");
+  });
+
+  test("focus on a media control returns to the same kind of control after navigation", async () => {
+    const makeControls = () => {
+      const zoom = document.createElement("button");
+      zoom.className = "image-control image-zoom-in";
+      return [zoom];
+    };
+    createRenderer.mockImplementation(async () => {
+      const controls = makeControls();
+      return { ...fakeRenderer(), mediaControls: () => controls };
+    });
+    viewer.open([item, item], 0, { loop: true });
+    await flush();
+    root.querySelector<HTMLElement>(".image-zoom-in")!.focus();
+    key("ArrowRight");
+    expect(root.activeElement).toBe(el(".content"));
+    await flush();
+    await flush();
+    expect((root.activeElement as HTMLElement).classList.contains("image-zoom-in")).toBe(true);
+  });
+
   test("two viewers restore the page overflow only after both close", () => {
     document.documentElement.style.overflow = "auto";
     const other = document.createElement("cc-viewer");

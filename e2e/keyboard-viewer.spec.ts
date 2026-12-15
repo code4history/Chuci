@@ -71,9 +71,9 @@ test('rotate and zoom buttons and keys change the image', async ({ page }) => {
   expect(box!.width).toBeGreaterThanOrEqual(44);
   expect(box!.height).toBeGreaterThanOrEqual(44);
   await rotateRight.click();
-  // 90° 回る（見かけの大きさを保つので、倍率は fit の比のぶん変わる）
-  await expect(image).toHaveCSS('transform', /matrix\((0|-?\d\.\d+e-\d+), ([\d.]+), -\2, (0|-?\d\.\d+e-\d+)/);
-  await expect(image).toHaveAttribute('style', /rotate\(90deg\)/);
+  // fit のまま 90° 回る（倍率 1 のまま、回した後の外形で枠に収め直す）
+  await expect(image).toHaveCSS('transform', /matrix\((0|-?\d\.\d+e-\d+), 1, -1, (0|-?\d\.\d+e-\d+)/);
+  await expect(image).toHaveAttribute('style', /rotate\(90deg\) scale\(1\)/);
   await page.keyboard.press('r');
   await page.keyboard.press('l');
   await page.keyboard.press('l');
@@ -94,7 +94,7 @@ test('Escape closes the viewer and focus returns to the carousel', async ({ page
 
 test('a dot keeps focus after it is pressed and has a 24px target', async ({ page }) => {
   await page.goto('/e2e/fixtures/carousel.html');
-  const dots = page.locator('cc-swiper').locator('.cc-bar-dot');
+  const dots = page.locator('#carousel').locator('.cc-bar-dot');
   await expect(dots).toHaveCount(3);
   const box = await dots.nth(2).boundingBox();
   expect(box!.width).toBeGreaterThanOrEqual(24);
@@ -232,4 +232,60 @@ test('rotation keeps the image point at the center of the view', async ({ page }
   const after = await centerPoint();
   expect(after[0]).toBeCloseTo(before[0], 0);
   expect(after[1]).toBeCloseTo(before[1], 0);
+});
+
+async function openFive(page: Page, width: number, height = 800) {
+  await page.setViewportSize({ width, height });
+  await page.goto('/e2e/fixtures/carousel.html');
+  await page.waitForFunction(() => customElements.get('cc-swiper') !== undefined);
+  await page.evaluate(() => (document.querySelector('#five') as HTMLElement & { openViewer(i: number): Promise<void> }).openViewer(0));
+  const image = page.locator('cc-viewer').locator('.renderer-host img');
+  await expect(image).toBeVisible();
+  return image;
+}
+
+test('rotating a fitted landscape photo keeps the whole picture on screen', async ({ page }) => {
+  for (const [width, height] of [[1280, 800], [390, 844]]) {
+    const image = await openFive(page, width, height);
+    await page.keyboard.press('r');
+    await expect(image).toHaveAttribute('style', /rotate\(90deg\) scale\(1\)/);
+    const host = (await page.locator('cc-viewer').locator('.renderer-host').boundingBox())!;
+    const box = (await image.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(host.y - 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(host.y + host.height + 1);
+    expect(box.x).toBeGreaterThanOrEqual(host.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(host.x + host.width + 1);
+    // 収まるだけでなく、縦か横のどちらかは枠いっぱい（小さいままではない）
+    const fills = Math.abs(box.height - host.height) < 2 || Math.abs(box.width - host.width) < 2;
+    expect(fills).toBe(true);
+  }
+});
+
+test('a dot pressed with the mouse hands focus to the media when the bar hides', async ({ page }) => {
+  await openFive(page, 1280);
+  const dot = page.locator('cc-viewer').locator('.cc-bar-dot[aria-label="Slide 2"]');
+  await dot.click();
+  await page.mouse.move(5, 5);
+  await expect(page.locator('cc-viewer').locator('.caption')).toBeHidden({ timeout: 8000 });
+  const info = await focusInfo(page);
+  expect(info.path[0]).toBe('cc-viewer');
+  expect(info.className).toBe('content');
+});
+
+test('a focused dot moves to the n / N field when the width crosses 480px', async ({ page }) => {
+  await openFive(page, 1280);
+  await page.locator('cc-viewer').locator('.cc-bar-dot[aria-label="Slide 3"]').focus();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(page.locator('cc-viewer').locator('.cc-bar-counter')).toHaveText('1 / 5');
+  const info = await focusInfo(page);
+  expect(info.path[0]).toBe('cc-viewer');
+  expect(info.className).toBe('cc-bar-counter');
+});
+
+test('focus on an image control stays on the same control after moving to the next item', async ({ page }) => {
+  await openFive(page, 1280);
+  await page.locator('cc-viewer').getByRole('button', { name: 'Zoom in' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('cc-viewer').locator('.cc-bar-caption')).toHaveText('Five 2');
+  await expect.poll(async () => (await focusInfo(page)).label).toBe('Zoom in');
 });

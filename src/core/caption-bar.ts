@@ -93,6 +93,8 @@ export function renderCaptionBar(
   if (model.indicator === 'counter') {
     const counter = document.createElement('span')
     counter.className = 'cc-bar-counter'
+    // 点から切り替わったときにフォーカスを受けられるように（Tab の順路には入れない）
+    counter.tabIndex = -1
     counter.textContent = `${index + 1} / ${count}`
     indicatorEl.appendChild(counter)
   } else if (model.indicator === 'dots') {
