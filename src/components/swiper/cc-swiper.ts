@@ -132,9 +132,9 @@ export class CcSwiper extends ChuciElement {
       this.setAttribute("aria-label", "Media carousel");
     const style = this.css`
       :host { display:block; width:100%; height:100%; --navigation-color:var(--cc-slider-navigation-color,#007aff); }
-      #layout { display:flex; flex-direction:column; width:100%; height:100%; background:white; overflow:hidden; }
+      #layout { display:flex; flex-direction:column; width:100%; height:100%; background:var(--cc-slider-background,#000); overflow:hidden; }
       #viewport { position:relative; flex:1 1 auto; min-height:0; overflow:hidden; touch-action:pan-y; }
-      .cc-slide { position:absolute; inset:0; width:100%; height:100%; background:white; display:flex; align-items:center; justify-content:center; }
+      .cc-slide { position:absolute; inset:0; width:100%; height:100%; background:var(--cc-slider-background,#000); display:flex; align-items:center; justify-content:center; }
       .cc-slide img { width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; cursor:pointer; }
       .nav { position:absolute; z-index:2; top:50%; transform:translateY(-50%); width:44px;height:44px;border:0;padding:0;background:transparent;color:var(--navigation-color);cursor:pointer;font-size:0; }
       .nav::after { content:'';display:block;width:100%;height:100%;background-color:var(--navigation-color);mask-size:contain;mask-repeat:no-repeat;mask-position:center; }

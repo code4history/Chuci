@@ -212,6 +212,8 @@ document.addEventListener('cc-viewer-index-change', (event) => {
   （`--swiper-theme-color`・`--swiper-navigation-color`・`--swiper-navigation-size`
   など）は読みません。`--cc-viewer-z-index` と `--cc-slider-theme-color`・
   `--cc-slider-navigation-color` を使ってください。
+- **スライダーの背景。** 白から黒（`#000`）に変わりました。白に戻すには
+  `--cc-slider-background: white` を指定します。
 - **サムネイルの自動生成。** `thumbnail-url` のないスライドは、生成したサムネイルを
   表示します。元メディアを fetch し（配信元に CORS の許可が要る）、IndexedDB の
   `chuci-thumbnails` に最大 50 MB 保存し、YouTube は `https://i.ytimg.com` から
@@ -405,6 +407,7 @@ YouTube の公開サムネイルを CORS などで取得できない場合は、
 cc-swiper {
   --cc-slider-theme-color: #007aff;
   --cc-slider-navigation-color: #007aff;
+  --cc-slider-background: #000;
 }
 
 cc-viewer {

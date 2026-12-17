@@ -23637,7 +23637,7 @@ async function c_(i, e, t) {
       if (i.showTexture !== !1 && u.textureLoadFailed)
         throw new Error("Failed to load a required model texture");
     } else {
-      const { prepareGaussianScene: u } = await import("./gaussian-renderer-B5l7PglP.js");
+      const { prepareGaussianScene: u } = await import("./gaussian-renderer-Do76kjPl.js");
       t.throwIfAborted(), await u(h, i, t, r_, yi);
     }
     t.throwIfAborted();
@@ -23979,9 +23979,9 @@ class Ft extends Ea {
     this.cleanup(), this.hasAttribute("tabindex") || (this.tabIndex = 0), this.hasAttribute("role") || this.setAttribute("role", "region"), this.hasAttribute("aria-roledescription") || this.setAttribute("aria-roledescription", "carousel"), !this.hasAttribute("aria-label") && !this.hasAttribute("aria-labelledby") && this.setAttribute("aria-label", "Media carousel");
     const e = this.css`
       :host { display:block; width:100%; height:100%; --navigation-color:var(--cc-slider-navigation-color,#007aff); }
-      #layout { display:flex; flex-direction:column; width:100%; height:100%; background:white; overflow:hidden; }
+      #layout { display:flex; flex-direction:column; width:100%; height:100%; background:var(--cc-slider-background,#000); overflow:hidden; }
       #viewport { position:relative; flex:1 1 auto; min-height:0; overflow:hidden; touch-action:pan-y; }
-      .cc-slide { position:absolute; inset:0; width:100%; height:100%; background:white; display:flex; align-items:center; justify-content:center; }
+      .cc-slide { position:absolute; inset:0; width:100%; height:100%; background:var(--cc-slider-background,#000); display:flex; align-items:center; justify-content:center; }
       .cc-slide img { width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; cursor:pointer; }
       .nav { position:absolute; z-index:2; top:50%; transform:translateY(-50%); width:44px;height:44px;border:0;padding:0;background:transparent;color:var(--navigation-color);cursor:pointer;font-size:0; }
       .nav::after { content:'';display:block;width:100%;height:100%;background-color:var(--navigation-color);mask-size:contain;mask-repeat:no-repeat;mask-position:center; }
@@ -24716,7 +24716,7 @@ async function C_(i) {
     case "3dmodel":
       return new $g();
     case "gaussian": {
-      const { GaussianRenderer: e } = await import("./gaussian-renderer-B5l7PglP.js");
+      const { GaussianRenderer: e } = await import("./gaussian-renderer-Do76kjPl.js");
       return new e();
     }
     default:

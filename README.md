@@ -224,6 +224,7 @@ THE SOFTWARE.
 - If your page sets a CSP, add the sources listed under "Content Security Policy" above.
 - The viewer no longer fires `close`, `navigate-prev`, or `navigate-next`; use `cc-viewer-close` and `cc-viewer-index-change`.
 - `--cc-viewer-z-index-each` and the `--swiper-*` CSS properties are no longer read; use `--cc-viewer-z-index`, `--cc-slider-theme-color`, and `--cc-slider-navigation-color`.
+- The carousel background is now black (`#000`). Set `--cc-slider-background: white` to restore the old look.
 - Slides without `thumbnail-url` get automatic thumbnails (the source media is fetched, results are stored in IndexedDB up to 50 MB, and YouTube thumbnails come from `i.ytimg.com`). Add `auto-thumbnail="false"` to `cc-swiper` to turn this off.
 - `cc-swiper` keeps pointer events (`pointerdown` and friends) inside the component and `wheel` inside the slides. `click` and keyboard events still reach outer listeners.
 - `cc-swiper` adds `tabindex`, `role="region"`, `aria-roledescription`, and `aria-label` unless the page sets them.

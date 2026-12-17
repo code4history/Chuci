@@ -20,6 +20,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - `youtube` 種別は YouTube の動画だけを表示する。以前は YouTube と判定できない HTTPS ページもそのまま枠に表示していた。
 - メディア別ビューアが出していたイベント `close`・`navigate-prev`・`navigate-next` は出なくなった。閉じたことは `cc-viewer-close`、前後の移動は `cc-viewer-index-change`（`detail.index`）で受ける。
 - CSS 変数 `--cc-viewer-z-index-each` と、Swiper の `--swiper-*`（`--swiper-theme-color`・`--swiper-navigation-color`・`--swiper-navigation-size` など）は読まなくなった。ビューアの重なり順は `--cc-viewer-z-index`、スライダーの色は `--cc-slider-theme-color`・`--cc-slider-navigation-color` で指定する。
+- スライダーの背景を白から黒（`#000`）に変えた（ビューアと揃え、縦横比の合わない画像の余白を黒にする）。白に戻すには新しい CSS 変数 `--cc-slider-background` に `white` を指定する。
 - `thumbnail-url` を省いたスライドは、サムネイルを自動で作る（元メディアを fetch し、IndexedDB の `chuci-thumbnails` に最大 50 MB 保存。YouTube は `i.ytimg.com` から取得）。1.x はサムネイル画像を表示しなかった。止めるには `cc-swiper` に `auto-thumbnail="false"` を付ける（種類のアイコンを表示する）。
 - `cc-swiper` は、部品の中の `pointerdown`・`pointermove`・`pointerup`・`pointercancel` を外へ伝えない（地図のポップアップの中でスワイプしても地図が動かないように）。スライドの上の `wheel` も伝えない。`click` とキー操作は伝わるので、外側の委譲リスナーはそのまま使える。
 - 公開していた型・クラス `CcViewerBase`・`CcViewerImage`・`CcViewerPanorama`・`CcViewerYoutube`・`CcViewerVideo`・`CcViewer3DModel`・`CcViewerGaussian` を削除した。新たに `MediaItem`・`MediaItemInput`・`MediaType`・`GenerateOptions` を公開する。
@@ -55,6 +56,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - The `youtube` type now displays YouTube videos only. Previously it embedded other HTTPS pages directly in the frame.
 - The `close`, `navigate-prev`, and `navigate-next` events of the media-specific viewers are no longer fired. Listen for `cc-viewer-close` and `cc-viewer-index-change` (`detail.index`) instead.
 - The CSS custom properties `--cc-viewer-z-index-each` and Swiper's `--swiper-*` (`--swiper-theme-color`, `--swiper-navigation-color`, `--swiper-navigation-size`, and so on) are no longer read. Use `--cc-viewer-z-index` for the viewer stacking order and `--cc-slider-theme-color` / `--cc-slider-navigation-color` for carousel colors.
+- The carousel background changed from white to black (`#000`) to match the viewer; letterboxed images now have black bars. Set the new `--cc-slider-background` custom property to `white` to restore the old look.
 - Slides without `thumbnail-url` now get automatic thumbnails: Chuci fetches the source media, stores results in IndexedDB (`chuci-thumbnails`, up to 50 MB), and fetches YouTube thumbnails from `i.ytimg.com`. 1.x showed no thumbnail image. Add `auto-thumbnail="false"` to `cc-swiper` to turn this off (media-type icons are shown).
 - `cc-swiper` no longer lets `pointerdown`, `pointermove`, `pointerup`, and `pointercancel` from inside the component reach outer elements, so swiping inside a map popup does not pan the map. `wheel` over the slides is also stopped. `click` and keyboard events still propagate, so outer delegated listeners keep working.
 - Removed the exported classes and types `CcViewerBase`, `CcViewerImage`, `CcViewerPanorama`, `CcViewerYoutube`, `CcViewerVideo`, `CcViewer3DModel`, and `CcViewerGaussian`. `MediaItem`, `MediaItemInput`, `MediaType`, and `GenerateOptions` are now exported.

@@ -218,6 +218,8 @@ single `cc-viewer` for direct control.
   `--swiper-*` properties (`--swiper-theme-color`, `--swiper-navigation-color`,
   `--swiper-navigation-size`, ...) are no longer read. Use `--cc-viewer-z-index`
   and `--cc-slider-theme-color` / `--cc-slider-navigation-color`.
+- **Carousel background.** Changed from white to black (`#000`). Set
+  `--cc-slider-background: white` to restore the old look.
 - **Automatic thumbnails.** Slides without `thumbnail-url` now show generated
   thumbnails. Chuci fetches the source media (the server must allow CORS),
   stores the results in IndexedDB (`chuci-thumbnails`, up to 50 MB), and
@@ -418,6 +420,7 @@ below the toolbar on the left.
 cc-swiper {
   --cc-slider-theme-color: #007aff;
   --cc-slider-navigation-color: #007aff;
+  --cc-slider-background: #000;
 }
 
 cc-viewer {

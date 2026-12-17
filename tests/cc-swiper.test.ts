@@ -748,4 +748,11 @@ describe("CcSwiper", () => {
     expect(root.querySelector<HTMLElement>("#gallery")!.hidden).toBe(true);
     expect(root.querySelector("style")!.textContent).toContain("#gallery[hidden]");
   });
+
+  test("carousel background is black like the viewer and can be overridden", () => {
+    const css = makeSwiper(1).shadowRoot!.querySelector("style")!.textContent!;
+    expect(css).toMatch(/#layout \{[^}]*background:var\(--cc-slider-background,#000\)/);
+    expect(css).toMatch(/\.cc-slide \{[^}]*background:var\(--cc-slider-background,#000\)/);
+    expect(css).not.toMatch(/background:white/);
+  });
 });
