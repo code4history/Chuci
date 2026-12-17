@@ -1,17 +1,6 @@
-// cc-viewer-youtube が <iframe src> に入れる値を https に限る
-//
-// 起票元: リリース前のセキュリティレビューの指摘
-// 決定: 「緩い案: https なら通す」
-//
-// 規則:
-//   1. new URL(input)（基点なし）で解釈できなければ null
-//   2. protocol が http: / https: で、ホストが YouTube、動画 ID が ^[A-Za-z0-9_-]+$ なら https の埋め込み形式
-//   3. 2 に当たらず protocol が https: なら url.href
-//   4. それ以外は null
-
 import { describe, it, test, expect, beforeEach } from "vitest";
 import { toYouTubeIframeSrc } from "../src/utils/youtube-embed";
-import "../src/index";
+import { readMediaItem } from "../src/index";
 
 const EMBED = "https://www.youtube.com/embed/abc123XYZ";
 
@@ -60,39 +49,37 @@ describe("変換（YouTube の URL は https の埋め込み形式へ）", () =>
   });
 });
 
-describe("通す（YouTube でない https は解釈後の値のまま）", () => {
+describe("有効な YouTube 動画 ID が取れない HTTPS は拒否", () => {
   it.each([
     ["https://example.com/"],
     ["https://evil.example/youtube.com/watch?v=abc"],
     ["https://www.youtube.com.evil.example/watch?v=abc"],
     ['https://www.youtube.com/watch?v=a"b'],
     ["https://www.youtube.com/"],
-  ])("%s → new URL(input).href", (input) => {
-    expect(toYouTubeIframeSrc(input)).toBe(new URL(input).href);
-  });
-
-  test("先頭に空白のある https は解釈後の値", () => {
-    expect(toYouTubeIframeSrc(" https://example.com/")).toBe("https://example.com/");
+    [" https://example.com/"],
+  ])("%s → null", (input) => {
+    expect(toYouTubeIframeSrc(input)).toBeNull();
   });
 });
 
-// cc-viewer-youtube への結線。open() は microtask 後に render するので待つ
+// 共通ビューアと YouTube 描画部への結線。描画部の生成を待つ。
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 
 function openYoutube(url: string): HTMLElement {
-  const el = document.createElement("cc-viewer-youtube") as HTMLElement & {
-    open(url: string): void;
-  };
-  document.body.appendChild(el);
-  el.open(url);
+  const slide = document.createElement("cc-swiper-slide");
+  slide.setAttribute("image-type", "youtube");
+  slide.setAttribute("image-url", url);
+  const el = document.createElement("cc-viewer");
+  document.body.append(el);
+  el.open([readMediaItem(slide)], 0);
   return el;
 }
 
 function iframeOf(el: Element): HTMLIFrameElement | null {
-  return el.shadowRoot!.querySelector("iframe.iframe");
+  return el.shadowRoot!.querySelector("iframe");
 }
 
-describe("結線（cc-viewer-youtube の iframe src）", () => {
+describe("結線（cc-viewer の YouTube iframe src）", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
   });
@@ -105,9 +92,10 @@ describe("結線（cc-viewer-youtube の iframe src）", () => {
     expect(iframe!.getAttribute("src")).toBeNull();
   });
 
-  test("https の任意のページはそのまま src にする", async () => {
+  test("YouTube 以外の HTTPS ページは共通のエラー表示になる", async () => {
     const el = openYoutube("https://example.com/");
     await flush();
-    expect(iframeOf(el)!.getAttribute("src")).toBe("https://example.com/");
+    expect(iframeOf(el)?.getAttribute("src") ?? null).toBeNull();
+    expect(el.shadowRoot!.querySelector<HTMLElement>(".viewer-error")!.hidden).toBe(false);
   });
 });

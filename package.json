@@ -1,7 +1,7 @@
 {
   "name": "@c4h/chuci",
-  "version": "1.0.3",
-  "description": "Standalone multimedia swiper and viewer web components",
+  "version": "2.0.0",
+  "description": "Standalone multimedia carousel and viewer web components",
   "type": "module",
   "private": false,
   "main": "./dist/chuci.umd.js",
@@ -34,20 +34,17 @@
     "coverage": "vitest run --coverage",
     "lint": "eslint src tests",
     "lint:fix": "eslint src tests --fix",
-    "prepublishOnly": "pnpm run typecheck && pnpm run build"
+    "prepublishOnly": "pnpm run typecheck && pnpm run build",
+    "test:e2e": "playwright test"
   },
   "engines": {
     "pnpm": ">=9.0.0"
   },
-  "dependencies": {
-    "gsplat": "^1.2.9",
-    "swiper": "^12.1.2",
-    "three": "^0.186.1",
-    "viewerjs": "^1.11.7"
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@microsoft/api-extractor": "^7.59.1",
+    "@playwright/test": "~1.64.0",
+    "@sparkjsdev/spark": "^2.4.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@types/jsdom": "^30.0.0",
@@ -59,15 +56,17 @@
     "cross-env": "^10.1.0",
     "eslint": "^10.10.0",
     "eslint-config-prettier": "^10.1.8",
+    "fake-indexeddb": "^6.2.8",
     "jsdom": "^30.0.1",
     "prettier": "^3.9.6",
+    "three": "^0.186.1",
     "typescript": "^6.0.3",
     "vite": "^7.3.7",
     "vite-plugin-dts": "^5.1.0",
     "vitest": "^5.0.4"
   },
   "keywords": [
-    "swiper",
+    "carousel",
     "viewer",
     "webcomponents",
     "multimedia",

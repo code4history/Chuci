@@ -53,3 +53,13 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # 実ブラウザの試験（キーボードで開く・フォーカスの閉じ込め・閉じる・回転ボタン）。
+      # 結果は Node の版に依らないので 1 つの版でだけ流す
+      - name: Install Playwright Chromium
+        if: matrix.node-version == 24
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E (Chromium)
+        if: matrix.node-version == 24
+        run: pnpm exec playwright test
