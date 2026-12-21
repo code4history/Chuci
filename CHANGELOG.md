@@ -17,6 +17,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - メディア別の `cc-viewer-base`・`cc-viewer-image`・`cc-viewer-panorama`・`cc-viewer-youtube`・`cc-viewer-video`・`cc-viewer-3dmodel`・`cc-viewer-gaussian` 要素を削除し、全メディアで `cc-viewer` に統一した。
 - `cc-viewer.open(url, type, attributes)` を `open(items, index, { loop })` に変更した。`setSwiper`・`setCurrentSlideIndex` と、基盤の Swiper を返す `cc-swiper.slider` を削除した。`cc-swiper.openViewer` は `openViewer(index)` となり、スライド変更イベントは `slidechange` から `cc-swiper-index-change`（`detail.index`）へ変わった。ビューアの連携には `cc-viewer-index-change`・`cc-viewer-close` を使う。
 - カルーセルと画像・360 度ビューアを自前の実装へ替え、Gaussian の描画を Spark へ移した。これに伴い Swiper・viewer.js・gsplat と A-Frame の CDN 読み込みをなくし、`@sparkjsdev/spark` を追加した。three.js は引き続き使う。
+- スライダーの置き換えにより、スライドの移動の時間、指に追従する動き、ページ表示の点の見た目は 1.x（Swiper）のときとは変わりうる。`swiper` パッケージへの依存は無くなった（1.x は Swiper 12 の Navigation・Pagination・Autoplay・Thumbs を使っていた）。
 - `youtube` 種別は YouTube の動画だけを表示する。以前は YouTube と判定できない HTTPS ページもそのまま枠に表示していた。
 - メディア別ビューアが出していたイベント `close`・`navigate-prev`・`navigate-next` は出なくなった。閉じたことは `cc-viewer-close`、前後の移動は `cc-viewer-index-change`（`detail.index`）で受ける。
 - CSS 変数 `--cc-viewer-z-index-each` と、Swiper の `--swiper-*`（`--swiper-theme-color`・`--swiper-navigation-color`・`--swiper-navigation-size` など）は読まなくなった。ビューアの重なり順は `--cc-viewer-z-index`、スライダーの色は `--cc-slider-theme-color`・`--cc-slider-navigation-color` で指定する。
@@ -37,6 +38,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - `cc-viewer.open` と `generateThumbnail` は `url` と `type` だけの項目も受け取る（`MediaItemInput`。足りない項目は既定値で埋める）。
 
 #### 2.0 の修正
+- `dist/index.d.ts` の `declare global` の並びが build ごとに変わっていたのを、並びが一定になるようにした（公開される型の意味は変わらない）。
 - 送り操作で現在の描画位置からスライドを動かし、画面外のスライドの回り込みを描画しないよう修正。0〜1 枚では前後ボタンを隠し、黒い帯の非選択の点を見やすくした。
 - スライダーを外したときに不要なサムネイル生成を中止し、応答が止まった生成は期限後に次へ進めるよう修正。Gaussian のサムネイルの構図を出力解像度から分離した。
 - Gaussian で `camera-position`・`camera-target` を読むだけでカメラへ適用していなかった問題を修正。
@@ -53,6 +55,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - Removed the media-specific `cc-viewer-base`, `cc-viewer-image`, `cc-viewer-panorama`, `cc-viewer-youtube`, `cc-viewer-video`, `cc-viewer-3dmodel`, and `cc-viewer-gaussian` elements. All media now use `cc-viewer`.
 - Replaced `cc-viewer.open(url, type, attributes)` with `open(items, index, { loop })`. Removed `setSwiper`, `setCurrentSlideIndex`, and `cc-swiper.slider`, which exposed the underlying Swiper instance. `cc-swiper.openViewer` is now `openViewer(index)`, and the slide-change event is `cc-swiper-index-change` (`detail.index`) instead of `slidechange`. Use `cc-viewer-index-change` and `cc-viewer-close` for viewer integration.
 - Replaced the carousel and image/panorama viewers with Chuci's own implementations and moved Gaussian rendering to Spark. Removed Swiper, viewer.js, gsplat, and the A-Frame CDN dependency; added `@sparkjsdev/spark`. three.js remains in use.
+- With the carousel replacement, slide movement timing, how a slide follows the finger, and the look of the pagination dots may differ from 1.x (Swiper). The `swiper` package dependency is gone (1.x used Swiper 12 for Navigation, Pagination, Autoplay, and Thumbs).
 - The `youtube` type now displays YouTube videos only. Previously it embedded other HTTPS pages directly in the frame.
 - The `close`, `navigate-prev`, and `navigate-next` events of the media-specific viewers are no longer fired. Listen for `cc-viewer-close` and `cc-viewer-index-change` (`detail.index`) instead.
 - The CSS custom properties `--cc-viewer-z-index-each` and Swiper's `--swiper-*` (`--swiper-theme-color`, `--swiper-navigation-color`, `--swiper-navigation-size`, and so on) are no longer read. Use `--cc-viewer-z-index` for the viewer stacking order and `--cc-slider-theme-color` / `--cc-slider-navigation-color` for carousel colors.
@@ -73,6 +76,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - `cc-viewer.open` and `generateThumbnail` accept items with only `url` and `type` (`MediaItemInput`); missing fields get default values.
 
 #### 2.0 fixed
+- The `declare global` blocks in `dist/index.d.ts` no longer reorder between builds; their order is now deterministic (the published types are unchanged).
 - Slide navigation starts at the current rendered positions and wraps offscreen slides outside the viewport. Navigation arrows are hidden for zero or one slide, and inactive dots are easier to see on the black bar.
 - Removing a carousel cancels thumbnail work that nobody else is waiting for, and a stalled task gives way to the next one after its deadline. Gaussian thumbnail framing stays consistent across output resolutions.
 - Applied Gaussian `camera-position` and `camera-target` to the camera instead of merely reading them.
