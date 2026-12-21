@@ -225,6 +225,7 @@ THE SOFTWARE.
 - The viewer no longer fires `close`, `navigate-prev`, or `navigate-next`; use `cc-viewer-close` and `cc-viewer-index-change`.
 - `--cc-viewer-z-index-each` and the `--swiper-*` CSS properties are no longer read; use `--cc-viewer-z-index`, `--cc-slider-theme-color`, and `--cc-slider-navigation-color`.
 - The carousel background is now black (`#000`). Set `--cc-slider-background: white` to restore the old look.
+- The carousel is Chuci's own implementation instead of Swiper, so slide movement timing, how a slide follows the finger, and the look of the pagination dots may differ from 1.x. The `swiper` dependency is gone.
 - Slides without `thumbnail-url` get automatic thumbnails (the source media is fetched, results are stored in IndexedDB up to 50 MB, and YouTube thumbnails come from `i.ytimg.com`). Add `auto-thumbnail="false"` to `cc-swiper` to turn this off.
 - `cc-swiper` keeps pointer events (`pointerdown` and friends) inside the component and `wheel` inside the slides. `click` and keyboard events still reach outer listeners.
 - `cc-swiper` adds `tabindex`, `role="region"`, `aria-roledescription`, and `aria-label` unless the page sets them.
