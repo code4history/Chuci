@@ -24,7 +24,7 @@ test.describe('carousel', () => {
     await expect(caption(page, 'thumbs')).toHaveText('One');
   }
 
-  /** 現在のスライドの上で、指またはマウスのドラッグ（移動量 dx） */
+  /** 現在のスライドの上で、マウスのドラッグ（pointer events なので指の操作と同じ経路）（移動量 dx） */
   async function dragCurrentSlide(page: Page, id: string, dx: number, opts: { slow?: boolean } = {}) {
     const box = await page.locator(`#${id} .cc-slide img`).first().boundingBox();
     expect(box).not.toBeNull();
@@ -123,6 +123,8 @@ test.describe('carousel', () => {
       await expect(toggle).toHaveAttribute('aria-label', 'Stop autoplay');
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-label', 'Start autoplay');
+      // ホバーによる一時停止と区別するため、ポインタをカルーセルの外へ出す
+      await page.mouse.move(4, 4);
       await page.waitForTimeout(5500);
       await expect(line).toHaveText('Two');
       expect(await slideIndex(page, 'autoplay')).toBe(1);

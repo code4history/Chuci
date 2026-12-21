@@ -64,6 +64,8 @@ function sortTagNameMapMembers(block: string): string {
  * 生成後に宣言単位（`declare global` ブロックと `HTMLElementTagNameMap` の中の行）を
  * タグ名の昇順へ並べ替えて決定化する。それ以外の文字列はそのまま残す。
  */
+// 前提: declare global の各ブロックは 1 メンバー 1 行でコメントを持たない（vite-plugin-dts の今の出力）。
+// この前提が崩れるとコメントの付き先がずれたり、並べ替えが効かなくなる（中身は落ちない）。
 export function canonicalizeDeclareGlobal(content: string): string {
   type Block = { start: number; end: number; text: string; key: string };
   const blocks: Block[] = [];

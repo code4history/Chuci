@@ -222,7 +222,7 @@ THE SOFTWARE.
 - ビューアは `close`・`navigate-prev`・`navigate-next` を出しません。`cc-viewer-close`・`cc-viewer-index-change` を使ってください。
 - CSS 変数 `--cc-viewer-z-index-each` と `--swiper-*` は読みません。`--cc-viewer-z-index`・`--cc-slider-theme-color`・`--cc-slider-navigation-color` を使ってください。
 - スライダーの背景は黒（`#000`）になりました。白に戻すには `--cc-slider-background: white` を指定します。
-- カルーセルは Swiper ではなく Chuci 自身の実装です。スライドの移動の時間、指に追従する動き、ページ表示の点の見た目は 1.x と変わりうる。`swiper` への依存は無くなりました。
+- カルーセルは Swiper ではなく Chuci 自身の実装です。スライドの移動の時間、指に追従する動き、ページ表示の点の見た目は 1.x と変わることがあります。`swiper` への依存は無くなりました。
 - `thumbnail-url` のないスライドはサムネイルを自動で作ります（元メディアを fetch し、IndexedDB に最大 50 MB 保存し、YouTube は `i.ytimg.com` から取得）。止めるには `cc-swiper` に `auto-thumbnail="false"` を付けます。
 - `cc-swiper` は pointer 系のイベント（`pointerdown` など）を部品の外へ、`wheel` をスライドの外へ伝えません。`click` とキー操作は外側のリスナーに届きます。
 - `cc-swiper` は、利用側が付けていなければ `tabindex`・`role="region"`・`aria-roledescription`・`aria-label` を自分に付けます。
