@@ -31,6 +31,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - `cc-viewer.open` に 1.x の形（文字列の URL）を渡すと `TypeError` を投げる。
 
 #### 2.0 の追加
+- npm のパッケージに日本語の README（`README.ja.md`）を入れた。
 - 元メディアからサムネイルを生成する `generateThumbnail` API を追加。`thumbnail-url` がないスライドでは IndexedDB の保存済みサムネイルを使い、なければ裏で 1 件ずつ生成する。ブラウザ上の作成ツールからも同じ API を呼べる。
 - 画像ビューアに拡大・縮小・画面に合わせる・左右回転のボタン（44px）と、キー操作（`+` `-` `0` `L` `R`）を追加（1.x の viewer.js にあった操作）。ビューアに操作の説明を出す「?」ボタンを追加（キー `?`。今のメディアで使える操作だけを一覧で出し、Esc でまず説明を閉じる）。操作のボタンは右上の 1 列にまとめ、狭い画面では折り返す。拡大も移動もしていない状態で回すと全体が収まるよう合わせ直し、拡大や移動をしてから回すと画面の中心にある画像の点と見かけの大きさを保つ。帯が隠れたりボタン・点が作り直されたりしても、フォーカスはページへ落とさない。説明は「?」の下に出し、ポインタの操作もメディアごとに出し分ける。
 - キーボードだけで使えるようにした。フォーカスした `cc-swiper` や今のスライドで Enter・Space を押すとビューアが開き、スライド・サムネイルは Tab で辿れる。今のスライドは読み上げで知らせる（自動送り中は知らせない）。
@@ -64,6 +65,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - Passing the 1.x form (a URL string) to `cc-viewer.open` throws a `TypeError`.
 
 #### 2.0 added
+- The npm package now includes the Japanese README (`README.ja.md`).
 - Added the `generateThumbnail` API for creating thumbnails from source media. Slides without `thumbnail-url` use cached thumbnails from IndexedDB or generate them sequentially in the background. Browser-based authoring tools can call the same API.
 - Added zoom in, zoom out, fit to screen, and rotate left/right buttons (44 px) and keys (`+` `-` `0` `L` `R`) to the image viewer, restoring the operations that 1.x had through viewer.js. A "?" button (key `?`) lists the controls that apply to the current media; Escape closes the help first. The viewer buttons share one toolbar row at the top right, which wraps on narrow screens. Rotating the fitted view fits the rotated image again so the whole picture stays visible; after zooming or panning, rotating keeps the image point at the center and its apparent size. Focus no longer falls to the page when the bar hides or controls are rebuilt. The help appears below the "?" button and lists pointer controls per media type.
 - Keyboard support: Enter or Space on a focused `cc-swiper` or its current slide opens the viewer, and slides and thumbnails are reachable with Tab. The current slide is announced (not during autoplay).
