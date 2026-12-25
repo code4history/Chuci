@@ -154,8 +154,11 @@ Shift+Tab がビューアの中で循環し、裏のページはスクロール�
 既存の `cc-swiper`・`cc-swiper-slide` のマークアップに API の変更はありません。
 共通の見た目に変わることと、依存・配置の変化を確認してください。Swiper.js・
 viewer.js・gsplat・A-Frame の CDN はなくなり、three.js は同梱です。ESM ビルドでは
-別チャンクの Spark を必要時に読み込めるよう、`dist/` の全ファイルを一緒に配置
-してください。UMD・CDN ビルドは別チャンクを読み込まず、Spark を内包しています。
+別チャンクを必要時に読み込めるよう、`dist/` の全ファイルを一緒に配置して
+ください。three.js を使う部分（パノラマ・3D モデル・Gaussian と、その自動
+サムネイル）は、その種類のスライドを最初に開くときに取得し、画像・動画・
+YouTube だけのページは一切取得しません。Spark は Gaussian のスライド用のさらに
+別のチャンクです。UMD・CDN ビルドは、すべてを内包する 1 ファイルです。
 
 また、以前は表示に効かなかった属性を見直してください。Gaussian の
 `camera-position`・`camera-target` と、3D モデルの `show-texture`・
@@ -228,8 +231,18 @@ document.addEventListener('cc-viewer-index-change', (event) => {
   `CcViewerYoutube`・`CcViewerVideo`・`CcViewer3DModel`・`CcViewerGaussian` は
   公開しなくなりました。
 - **大きさと動作環境。** three.js と Spark を内包するため、UMD は約 3.3 MB です
-  （1.0.3 は約 0.90 MB）。パノラマの表示には WebGL 2 が要ります。three.js と
-  Spark は `dependencies` に載せていません。
+  （1.0.3 は約 0.90 MB）。ESM ビルドではこれらを別チャンクに分けるので、最初に
+  読み込むファイルは約 0.09 MB（gzip で 26 kB）で、three.js のチャンク（約 0.98 MB、
+  gzip で 0.2 MB）は、パノラマ・3D モデル・Gaussian のスライドを最初に開くとき、
+  または自動サムネイルが要るときに取得します。パノラマの表示には WebGL 2 が要ります。
+  three.js と Spark は `dependencies` に載せていません。
+- **チャンクの読み込み。** チャンクは相対パスの `import()` で見つけるので、Vite・
+  webpack・esbuild も、`dist/chuci.js` を読む `<script type="module">` も、設定なしで
+  解決します。ほかのオリジンからは何も取得しません。チャンクが届く前に閉じた・
+  別のスライドへ移ったスライドは、何も描きません。チャンクを取得できないとき
+  （オフライン・ファイルの欠落）は、ビューアに「Failed to load the panorama
+  renderer」（ほかに「3D model renderer」「Gaussian splat renderer」）と理由を出し、
+  `generateThumbnail` も同じ文で拒否します。次に開く・要求するときは、取得し直します。
 - **`show-texture` と動画の `fit-to-container`** は 1.0.3 と同じ読み方です
   （上の属性の表を参照）。
 

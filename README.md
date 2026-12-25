@@ -146,10 +146,19 @@ If the host page sets a CSP, add the source expressions needed by the features y
 ## Bundled dependencies
 
 Chuci implements the carousel and viewers itself and bundles three.js and Spark.
-It does not use Swiper.js, viewer.js, gsplat, or A-Frame. In the ESM build, Spark
-is in a separate chunk that is loaded only when Gaussian rendering or thumbnail
-generation needs it; keep all files from `dist/` together when deploying. The
-UMD/CDN build contains Spark rather than loading a separate chunk.
+It does not use Swiper.js, viewer.js, gsplat, or A-Frame. In the ESM build, the
+code that uses three.js (panorama, 3D models, and Gaussian splats, including their
+automatic thumbnails) is in separate chunks that are fetched the first time a
+slide of one of those types is opened or needs a thumbnail. A page that shows only
+images, video, and YouTube fetches none of them: the files it loads are about
+0.09 MB (26 kB gzipped), down from 1.1 MB (240 kB gzipped). Spark is a further
+chunk, fetched only for Gaussian slides. Keep all files from `dist/` together
+when deploying; the chunks are found by relative `import()` paths, so a bundler
+or a `<script type="module">` that loads `dist/chuci.js` resolves them without
+any setting. If a chunk cannot be fetched (offline, or a missing file), the viewer
+shows "Failed to load the ... renderer" with the reason, and the next time the
+slide is opened the chunk is fetched again. The UMD/CDN build contains
+three.js and Spark in one file and loads no other file.
 
 <!-- SECTION 8: Ecosystem / Related Repositories -->
 ## Ecosystem
@@ -216,7 +225,7 @@ THE SOFTWARE.
 
 2.0 contains breaking changes. The full list is in the [CHANGELOG](CHANGELOG.md); step-by-step instructions with code are in ["Migrating to 2.0" in `docs/api/chuci.md`](docs/api/chuci.md#migrating-to-20).
 
-- Pages that only write `cc-swiper` / `cc-swiper-slide` in HTML keep working without markup changes. Deploy all files in `dist/` together (the ESM build loads Spark from a separate chunk).
+- Pages that only write `cc-swiper` / `cc-swiper-slide` in HTML keep working without markup changes. Deploy all files in `dist/` together (the ESM build loads the three.js and Spark code from separate chunks, only when a panorama, 3D model, or Gaussian slide needs it).
 - The media-specific `cc-viewer-*` elements were removed. Use `cc-viewer` instead.
 - If your JavaScript uses `cc-viewer.open(url, type, attributes)`, `setSwiper`, `setCurrentSlideIndex`, `cc-swiper.slider`, or `slidechange`, switch to `open(items, index, { loop })`, `openViewer(index)`, `cc-swiper-index-change`, and `cc-viewer-index-change`.
 - The `youtube` type displays YouTube videos only. Slides that pointed it at other pages now show an error.
