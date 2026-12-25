@@ -1,7 +1,6 @@
 import { normalizeMediaItem, type MediaItem, type MediaItemInput } from "@/core/media-item";
-import { prepareModelScene } from "@/components/viewer/renderers/model-renderer";
-import { preparePanoramaScene } from "@/components/viewer/renderers/panorama-renderer";
-import { ThreeStage } from "@/components/viewer/renderers/three-stage";
+import type { ThreeStage } from "@/components/viewer/renderers/three-stage";
+import { loadLazyModule } from "@/utils/lazy-module";
 import { extractVideoId } from "@/utils/youtube-embed";
 import { fetchThumbnailSource, forwardThumbnailProgress, loadThumbnailImage } from "./source";
 import { resolveThumbnailItem } from "./urls";
@@ -129,8 +128,56 @@ async function generateYouTube(item: MediaItem, signal: AbortSignal): Promise<Bl
   return fetchThumbnailSource(url, signal);
 }
 
+type SceneCapture = {
+  Stage: typeof ThreeStage;
+  prepare(stage: ThreeStage, item: MediaItem, signal: AbortSignal, panorama?: HTMLImageElement): Promise<void>;
+};
+
+const loadStage = () =>
+  loadLazyModule(() => import("@/components/viewer/renderers/three-stage"), "3D stage");
+
+/** Load the three.js part for this media type. Pages that never need a thumbnail of it never fetch it. */
+async function loadSceneCapture(type: MediaItem["type"]): Promise<SceneCapture> {
+  if (type === "panorama") {
+    const [{ ThreeStage: Stage }, { preparePanoramaScene }] = await Promise.all([
+      loadStage(),
+      loadLazyModule(() => import("@/components/viewer/renderers/panorama-renderer"), "panorama renderer"),
+    ]);
+    return { Stage, prepare: (stage, item, signal, panorama) => preparePanoramaScene(stage, item, signal, panorama) };
+  }
+  if (type === "3dmodel") {
+    const [{ ThreeStage: Stage }, { prepareModelScene }] = await Promise.all([
+      loadStage(),
+      loadLazyModule(() => import("@/components/viewer/renderers/model-renderer"), "3D model renderer"),
+    ]);
+    return {
+      Stage,
+      async prepare(stage, item, signal) {
+        const scene = await prepareModelScene(stage, item, signal, true);
+        if (item.showTexture !== false && scene.textureLoadFailed) {
+          throw new Error("Failed to load a required model texture");
+        }
+      },
+    };
+  }
+  const [{ ThreeStage: Stage }, { prepareGaussianScene }] = await Promise.all([
+    loadStage(),
+    loadLazyModule(() => import("@/components/viewer/renderers/gaussian-renderer"), "Gaussian splat renderer"),
+  ]);
+  return {
+    Stage,
+    async prepare(stage, item, signal) {
+      await prepareGaussianScene(stage, item, signal, GAUSSIAN_THUMBNAIL_CSS_HEIGHT, fetchThumbnailSource);
+    },
+  };
+}
+
 async function generateThreeThumbnail(item: MediaItem, maxSize: number, signal: AbortSignal): Promise<Blob> {
-  const panorama = item.type === "panorama" ? await loadThumbnailImage(document, item.url, signal) : undefined;
+  // The chunk and the panorama image load side by side. Nothing is created on the page until both are in.
+  const [scene, panorama] = await Promise.all([
+    loadSceneCapture(item.type),
+    item.type === "panorama" ? loadThumbnailImage(document, item.url, signal) : undefined,
+  ]);
   const aspect = panorama ? panorama.naturalWidth / panorama.naturalHeight : 1;
   if (!Number.isFinite(aspect) || aspect <= 0) throw new Error("Invalid panorama dimensions");
   signal.throwIfAborted();
@@ -156,20 +203,9 @@ async function generateThreeThumbnail(item: MediaItem, maxSize: number, signal: 
   };
   signal.addEventListener("abort", dispose, { once: true });
   try {
-    const captureStage = new ThreeStage(host);
+    const captureStage = new scene.Stage(host);
     stage = captureStage;
-    if (item.type === "panorama") {
-      await preparePanoramaScene(captureStage, item, signal, panorama);
-    } else if (item.type === "3dmodel") {
-      const scene = await prepareModelScene(captureStage, item, signal, true);
-      if (item.showTexture !== false && scene.textureLoadFailed) {
-        throw new Error("Failed to load a required model texture");
-      }
-    } else {
-      const { prepareGaussianScene } = await import("@/components/viewer/renderers/gaussian-renderer");
-      signal.throwIfAborted();
-      await prepareGaussianScene(captureStage, item, signal, GAUSSIAN_THUMBNAIL_CSS_HEIGHT, fetchThumbnailSource);
-    }
+    await scene.prepare(captureStage, item, signal, panorama);
     signal.throwIfAborted();
     const blob = await captureStage.capture(maxSize);
     signal.throwIfAborted();
