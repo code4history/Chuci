@@ -24,7 +24,7 @@ Chuci は MIT License のオープンソースソフトウェアです。
 
 - フレームワーク非依存: 純粋な Web Components・任意のフレームワークやバニラ JS で動作
 - 自前実装のタッチ対応カルーセル（ループ・自動送り・キーボード・ポインター操作）
-- 複数メディアタイプ: 画像・パノラマ・動画・YouTube・3Dモデル・Gaussian スプラット
+- 複数メディアタイプ: 画像・パノラマ・動画・YouTube・3Dモデル（glTF / GLB・OBJ）・Gaussian スプラット
 - 統一した全画面ビューア（画像・動画の自前表示、three.js による描画、Gaussian には Spark を使用）
 - 元メディアから自動生成し、IndexedDB に保存するサムネイル
 - three.js と Spark を同梱（フレームワークや Lit のランタイムは不要）

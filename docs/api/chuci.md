@@ -8,7 +8,7 @@ Web Components and browser APIs provided by `@c4h/chuci`.
 - **panorama**: 360° equirectangular images rendered with three.js.
 - **youtube**: YouTube videos.
 - **video**: HTML5 videos (MP4, WebM, etc.) with native playback controls.
-- **3dmodel**: OBJ models with an optional MTL material.
+- **3dmodel**: glTF / GLB models (`.glb`, `.gltf`) and OBJ models with an optional MTL material.
 - **gaussian**: Gaussian splatting files rendered with Spark, loaded on demand.
 
 The carousel and image viewer are implemented by Chuci itself. It does not use
@@ -81,7 +81,7 @@ generation.
 | `image-type` | `image`, `panorama`, `youtube`, `video`, `3dmodel`, or `gaussian` (required). |
 | `thumbnail-url` | Explicit thumbnail URL. It takes precedence over cached and generated thumbnails. |
 | `caption` | Caption shown in the carousel and viewer. |
-| `material-url` | MTL material URL for a `3dmodel`. |
+| `material-url` | MTL material URL for an OBJ `3dmodel`. Ignored for glTF, which carries its own materials. |
 | `camera-position` | Initial camera position as `"x,y,z"` for `3dmodel` and `gaussian`. |
 | `camera-target` | Initial camera target as `"x,y,z"` for `3dmodel` and `gaussian`. |
 | `show-texture` | 3D model texture. Absent or `"true"` shows it; any other value (including `""` and `"false"`) hides it, as in 1.0.3. The setting is honored when the viewer opens. |
@@ -288,6 +288,54 @@ document.addEventListener('cc-viewer-close', () => {
 </cc-swiper-slide>
 ```
 
+A glTF model uses the same attributes:
+
+```html
+<cc-swiper-slide
+  image-url="model.glb"
+  image-type="3dmodel"
+  caption="A stone monument"
+  fit-to-container>
+</cc-swiper-slide>
+```
+
+### 3D model formats
+
+`image-type="3dmodel"` shows glTF 2.0 (`.glb` and `.gltf`) and OBJ models. All the 3D model attributes
+(`fit-to-container`, `camera-position`, `camera-target`, `show-texture`, `debug-mode`), the viewer controls,
+the "Texture" button, and automatic thumbnails work for both.
+
+- **Format detection.** The extension of the URL path decides: `.glb` and `.gltf` are glTF, `.obj` is OBJ.
+  The query string and the fragment are ignored, so signed URLs work. For a URL without a usable extension
+  (an API URL, for example), Chuci reads the response and uses its `Content-Type`
+  (`model/gltf-binary`, `model/gltf+json`) or its first bytes (`glTF` for GLB, `{` for glTF JSON). Anything
+  else is read as OBJ, as before. Files with the extension of another 3D format (`.fbx`, `.stl`, `.ply`,
+  and so on) fail with an "Unsupported 3D model format" error instead of being parsed as OBJ.
+- **Files that a `.gltf` refers to** (`.bin` buffers and images) are read by relative path from the
+  folder of the `.gltf` file. They follow the same CORS rules as the model, and the thumbnail path applies
+  the same 64 MiB limit to each. If one of them cannot be read, the viewer shows an error that names it.
+  A `.glb`, or a `.gltf` with `data:` URIs, needs no other file.
+- **Lighting and color.** PBR materials are lit by an environment that Chuci generates in the browser (a
+  small procedural room; no HDR file is fetched), with Khronos PBR Neutral tone mapping and sRGB output.
+  OBJ models keep their previous lights and shading. An unlit material (`KHR_materials_unlit`) shows its
+  base color as is.
+- **Texture off.** `show-texture="false"` and the Texture button swap every material for a plain gray
+  one and back, as for OBJ.
+- **Animation.** A model that contains animation is shown in its stored (first) pose; clips are not played.
+  Cameras and lights in the file are not used.
+- **Compression.** Meshopt (`EXT_meshopt_compression`) is supported with the decoder that ships with
+  three.js (a small WebAssembly module, loaded only for models that use it; it needs
+  `'wasm-unsafe-eval'` in a Content Security Policy). Draco (`KHR_draco_mesh_compression`) and KTX2 / Basis
+  textures (`KHR_texture_basisu` when required) are **not supported**: the viewer shows
+  "Unsupported glTF compression: Draco" or "...: KTX2 ...". Their decoders are large WebAssembly modules that
+  three.js normally downloads from a CDN, and Chuci does not fetch code from other sites. Re-export the
+  model without Draco, or with Meshopt, or with PNG / JPEG textures.
+- **Errors.** A missing file, a broken or truncated file, an unsupported version, and the cases above
+  appear in the viewer's error message, as for OBJ. The 3D resources are released when the viewer closes,
+  switches to another slide, or is closed while a model is still loading.
+- **Loading.** The glTF reader is a separate chunk that is loaded only when a glTF model is opened or
+  needs a thumbnail. Pages that show no glTF model do not download it.
+
 ### Gaussian splatting
 
 ```html
@@ -362,8 +410,8 @@ current slide and its immediate neighbors. Other slides become eligible as you n
 The cache key and fetch use the same absolute source and material URLs, resolved against
 the document's base URL.
 
-Thumbnail generation limits each fetched response to 64 MiB, including OBJ, MTL, and
-texture responses. Over-limit sources keep the media-type icon and are never stored in
+Thumbnail generation limits each fetched response to 64 MiB, including OBJ, MTL, glTF,
+`.bin`, and texture responses. Over-limit sources keep the media-type icon and are never stored in
 IndexedDB. If fetching a YouTube thumbnail fails because of CORS or a similar error,
 the carousel can use the public image URL directly when a video ID is available.
 Other failures leave the media-type icon in place. Failures are remembered for the
@@ -374,6 +422,7 @@ page lifetime.
 If the host page sets a CSP, add the source expressions needed by the features you use.
 
 - Gaussian (Spark) uses `'wasm-unsafe-eval'` in `script-src` and `blob:` in `worker-src`. If creating the Blob worker throws, Spark tries a `data:` worker. Allow `data:` in `worker-src` only if you need that fallback.
+- glTF models are read into `blob:` URLs before three.js decodes them: allow `blob:` in `connect-src` and `img-src`. Meshopt-compressed models also need `'wasm-unsafe-eval'` in `script-src`.
 - Automatic thumbnails use `blob:` for generated images and `data:` for media-type icons in `img-src`. The panorama and model texture decoders also use Blob images. Video thumbnail generation uses `blob:` in `media-src`. The carousel also uses `data:` image masks for its navigation arrows.
 - YouTube playback uses `frame-src https://www.youtube.com https://www.youtube-nocookie.com`. For YouTube thumbnails, allow `https://i.ytimg.com` in `connect-src` for the fetch and in `img-src` for the direct-image fallback.
 - Allow the origins that serve the package and its lazy-loaded chunks in `script-src`, fetched media in `connect-src`, and directly loaded images and video in `img-src` and `media-src` respectively. Use the actual source scheme for any `blob:` or `data:` media you supply.

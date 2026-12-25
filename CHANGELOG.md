@@ -38,6 +38,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - ビューアをモーダルにした（`aria-modal="true"`、Tab・Shift+Tab は中で循環、開いている間は裏のページがスクロールしない、閉じると開いた元へフォーカスを戻す）。
 - 自動送りは、マウスのポインタが上にある間・キーボードのフォーカス（`:focus-visible`）が中にある間・OS で「視差効果を減らす」設定のときは止まる。止める・再開するボタンを左下に出す。
 - `cc-viewer.open` と `generateThumbnail` は `url` と `type` だけの項目も受け取る（`MediaItemInput`。足りない項目は既定値で埋める）。
+- `image-type="3dmodel"` で glTF 2.0（`.glb`・`.gltf`）を表示できるようにした。形式は URL の拡張子（クエリ・フラグメントを除く）で判別し、拡張子のない URL は `Content-Type` か先頭のバイトで見分ける（OBJ の読み方は変えていない）。`fit-to-container`・`camera-position`・`camera-target`・`show-texture`・`debug-mode`・自動サムネイルは OBJ と同じく効く。PBR の材質は、ブラウザ内で作る環境光（外部の HDR は取得しない）と Khronos PBR Neutral のトーンマップで照らす。`.gltf` が参照する `.bin`・画像は同じフォルダから相対パスで読み、読めなければビューアに誤りを出す。Meshopt 圧縮は three.js 同梱の復号器で対応する。Draco と KTX2 は未対応で、「Unsupported glTF compression」の誤りを出す（復号器を CDN から取得しないため）。アニメーションは再生せず、保存されている姿で表示する。glTF の読み取りは必要なときだけ読み込む別の chunk にある。
 - メディア項目の補助関数 `readMediaItem(element)`（スライドの要素から項目を読む）・`normalizeMediaItem(input)`（省いた項目を既定値で埋める）と、サムネイルの作り方の版 `THUMBNAIL_GENERATOR_VERSION` を公開した。
 
 #### 2.0 の修正
@@ -72,6 +73,7 @@ Changes planned for release as 2.0.0. For upgrading from 1.x, see [docs/api/chuc
 - The viewer is now modal: `aria-modal="true"`, Tab and Shift+Tab cycle inside it, the page behind it does not scroll, and focus returns to the opener when it closes.
 - Autoplay pauses while a mouse pointer is over the carousel, while keyboard focus (`:focus-visible`) is inside it, and when the user prefers reduced motion. A stop/start button is shown at the bottom left.
 - `cc-viewer.open` and `generateThumbnail` accept items with only `url` and `type` (`MediaItemInput`); missing fields get default values.
+- `image-type="3dmodel"` now shows glTF 2.0 (`.glb` and `.gltf`). The format is decided by the URL extension (the query string and the fragment are ignored), or by the `Content-Type` or the first bytes when the URL has no extension; OBJ loading is unchanged. `fit-to-container`, `camera-position`, `camera-target`, `show-texture`, `debug-mode`, and automatic thumbnails work as for OBJ. PBR materials are lit by an environment generated in the browser (no external HDR is fetched) with Khronos PBR Neutral tone mapping. The `.bin` and image files that a `.gltf` refers to are read by relative path from the same folder, and an unreadable one is reported in the viewer. Meshopt compression is supported with the decoder bundled in three.js. Draco and KTX2 are not supported and show an "Unsupported glTF compression" error (the decoders are not fetched from a CDN). Animations are not played; the stored pose is shown. The glTF reader is a separate chunk loaded only when needed.
 - Exported the media item helpers `readMediaItem(element)` (reads an item from a slide element) and `normalizeMediaItem(input)` (fills omitted fields with defaults), and `THUMBNAIL_GENERATOR_VERSION`, the version of the thumbnail generator.
 
 #### 2.0 fixed
