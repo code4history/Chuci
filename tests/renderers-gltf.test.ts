@@ -10,6 +10,7 @@ import { modelFormatFromUrl, sniffModelFormat } from "../src/components/viewer/r
 import { readGltfJson } from "../src/components/viewer/renderers/gltf-model";
 import { ThreeStage } from "../src/components/viewer/renderers/three-stage";
 import { buildModel, quadrantPng, toGlb } from "./helpers/gltf-fixtures";
+import { meshoptCubeGlb } from "./helpers/meshopt-cube";
 
 const { render } = vi.hoisted(() => ({ render: vi.fn<(scene: Scene) => void>() }));
 vi.mock("three", async (importOriginal) => ({
@@ -389,4 +390,18 @@ test("the OBJ materials stay Phong, so a GLB does not change how an OBJ looks", 
   const [mesh] = meshes(stage);
   expect(mesh.material).not.toBeInstanceOf(MeshBasicMaterial);
   expect(PMREMGenerator.prototype.fromScene).not.toHaveBeenCalled();
+});
+
+test("a Meshopt-compressed GLB is decoded with the bundled decoder and no extra request", async () => {
+  const glb = meshoptCubeGlb();
+  expect(new TextDecoder().decode(glb)).toContain("EXT_meshopt_compression");
+  const { stage } = setup();
+  serve({ [item.url]: glb });
+  await prepareModelScene(stage, item, new AbortController().signal);
+  expect(network).toEqual([item.url]);
+  const [mesh] = meshes(stage);
+  expect(mesh.geometry.getAttribute("position").count).toBe(24);
+  expect(mesh.geometry.getIndex()!.count).toBe(36);
+  const box = new Box3().setFromObject(stage.scene);
+  expect(box.getSize(new Vector3()).toArray().map((v) => Math.round(v * 1000) / 1000)).toEqual([3, 3, 3]);
 });

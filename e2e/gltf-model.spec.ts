@@ -1,5 +1,7 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { buildModel, quadrantPng, type ModelOptions } from '../tests/helpers/gltf-fixtures';
+import { meshoptCubeGlb } from '../tests/helpers/meshopt-cube';
 
 const SHOTS = process.env.CHUCI_SHOTS_DIR;
 const ORIGIN = 'http://127.0.0.1:5179';
@@ -150,6 +152,80 @@ test.describe('glTF / GLB models', () => {
       const spread = Math.max(...lit) - Math.min(...lit);
       expect(spread).toBeGreaterThan(12); // faces are shaded differently
     }
+  });
+
+  // The cube is seen corner-on in a 640 x 480 viewport: these points sit on its top, left and right faces.
+  const faces = { top: [320, 165], left: [245, 300], right: [400, 300] } as const;
+
+  test('five looks (matte gray, white, four colors, metal, textured) are neither blown out nor crushed', async ({ page }) => {
+    const files: Record<string, Served> = {};
+    addModel(files, 'gray.glb', { layout: 'glb', color: [0.5, 0.5, 0.5, 1], metallic: 0, roughness: 1 });
+    addModel(files, 'white.glb', { layout: 'glb', color: [1, 1, 1, 1], metallic: 0, roughness: 1 });
+    addModel(files, 'four.glb', { layout: 'glb', unlit: true, texture: quadrantPng() });
+    addModel(files, 'metal.glb', { layout: 'glb', color: [0.9, 0.6, 0.2, 1], metallic: 1, roughness: 0.35 });
+    addModel(files, 'textured.glb', { layout: 'glb', color: [1, 1, 1, 1], metallic: 0, roughness: 0.7, texture: quadrantPng() });
+    await serve(page, files);
+    for (const name of ['gray', 'white', 'four', 'metal', 'textured']) {
+      await open(page, { url: `/models/${name}.glb`, type: '3dmodel' });
+      await waitRendered(page);
+      const { data, width } = await pixels(page, await shoot(page, `look-${name}`));
+      const at = ([x, y]: readonly number[]) => data.slice((y * width + x) * 4, (y * width + x) * 4 + 3);
+      console.log(`look ${name}:`, JSON.stringify({ top: at(faces.top), left: at(faces.left), right: at(faces.right) }));
+      let model = 0;
+      let clipped = 0;
+      let crushed = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const max = Math.max(data[i], data[i + 1], data[i + 2]);
+        if (max < 12) continue; // background and button chrome
+        model++;
+        if (Math.min(data[i], data[i + 1], data[i + 2]) >= 250) clipped++;
+        if (max < 25) crushed++;
+      }
+      expect(model, name).toBeGreaterThan(20000);
+      expect(clipped / model, `${name} blown out`).toBeLessThan(0.05);
+      expect(crushed / model, `${name} crushed`).toBeLessThan(0.05);
+      for (const point of Object.values(faces)) {
+        const [r, g, b] = at(point);
+        expect(Math.max(r, g, b), `${name} not black`).toBeGreaterThan(40);
+      }
+    }
+  });
+
+  test('a Meshopt-compressed GLB is decoded in the browser', async ({ page }) => {
+    await serve(page, { 'meshopt.glb': { body: meshoptCubeGlb() } });
+    await open(page, { url: '/models/meshopt.glb', type: '3dmodel' });
+    await waitRendered(page);
+    await expect(page.locator('cc-viewer .viewer-error')).toBeHidden();
+    const { data, width } = await pixels(page, await shoot(page, 'meshopt-cube'));
+    const [x, y] = faces.top;
+    expect(data[(y * width + x) * 4]).toBeGreaterThan(60); // the red-orange cube, lit
+  });
+
+  test('the built dist loads its glTF chunks next to chuci.js, as from a CDN folder', async ({ page }) => {
+    // Serve dist/ as another origin under a nested folder; the chunks must resolve relative to chuci.js.
+    const requested: string[] = [];
+    await page.route('https://cdn.example.test/**', async (route) => {
+      const name = new URL(route.request().url()).pathname.split('/').pop()!;
+      requested.push(name);
+      if (name === 'page.html') {
+        return route.fulfill({
+          contentType: 'text/html',
+          body: '<cc-viewer id="viewer"></cc-viewer><script type="module">import * as c from "./dist/chuci.js"; window.chuci = c; window.ready = true;</script>',
+        });
+      }
+      if (!readdirSync('dist').includes(name)) return route.fulfill({ status: 404, body: 'no' });
+      return route.fulfill({ contentType: 'text/javascript', body: readFileSync(`dist/${name}`), headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await page.route('https://cdn.example.test/**/models/**', (route) => route.fulfill({ contentType: 'application/octet-stream', body: Buffer.from(meshoptCubeGlb()) }));
+    await page.goto('https://cdn.example.test/pkg/v2/page.html');
+    await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true, null, { timeout: 90_000 });
+    await page.evaluate(() => (document.querySelector('#viewer') as unknown as { open(items: unknown[], index: number): void })
+      .open([{ url: '/pkg/v2/models/m.glb', type: '3dmodel' }], 0));
+    await waitRendered(page);
+    await expect(page.locator('cc-viewer .viewer-error')).toBeHidden();
+    expect(requested.some((name) => name.startsWith('gltf-model-'))).toBe(true);
+    expect(requested.some((name) => name.startsWith('meshopt_decoder'))).toBe(true);
+    expect(requested.every((name) => name === 'page.html' || name === 'm.glb' || /\.js$/.test(name))).toBe(true);
   });
 
   test('textures from a GLB, a .gltf with files, and a .gltf with data URIs all appear; show-texture=false hides them', async ({ page }) => {
