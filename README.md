@@ -27,7 +27,7 @@ Chuci is open-source under the MIT License.
 
 - Framework-agnostic: pure Web Components, works with any framework or vanilla JS
 - Self-contained, touch-enabled carousel with looping, autoplay, keyboard, and pointer controls
-- Multiple media types: images, panoramas, videos, YouTube, 3D models, Gaussian splats
+- Multiple media types: images, panoramas, videos, YouTube, 3D models (glTF / GLB and OBJ), Gaussian splats
 - Consistent fullscreen viewing with native image/video handling, three.js rendering, and Spark for Gaussian splats
 - Automatic thumbnails generated from the original media and cached in IndexedDB
 - Bundled three.js and Spark dependencies, with no framework or Lit runtime required

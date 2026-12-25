@@ -8,7 +8,7 @@
 - **panorama**: three.js で描画する 360° 正距円筒画像。
 - **youtube**: YouTube 動画。
 - **video**: ブラウザ標準の再生操作を使う HTML5 動画（MP4・WebM など）。
-- **3dmodel**: OBJ モデル（MTL マテリアルを指定可能）。
+- **3dmodel**: glTF / GLB モデル（`.glb`・`.gltf`）と OBJ モデル（MTL マテリアルを指定可能）。
 - **gaussian**: 必要時に読み込む Spark で描画する Gaussian スプラッティングファイル。
 
 カルーセルと画像ビューアは Chuci 自身が実装しており、Swiper.js・viewer.js・
@@ -78,7 +78,7 @@ gsplat・A-Frame は使用しません。
 | `image-type` | `image`・`panorama`・`youtube`・`video`・`3dmodel`・`gaussian`（必須）。 |
 | `thumbnail-url` | 明示するサムネイル URL。保存済み・生成済みのサムネイルより優先。 |
 | `caption` | カルーセルとビューアに表示するキャプション。 |
-| `material-url` | `3dmodel` の MTL マテリアル URL。 |
+| `material-url` | OBJ の `3dmodel` の MTL マテリアル URL。glTF は材質を自分で持つので無視します。 |
 | `camera-position` | `3dmodel`・`gaussian` の初期カメラ位置（`"x,y,z"`）。 |
 | `camera-target` | `3dmodel`・`gaussian` の初期注視点（`"x,y,z"`）。 |
 | `show-texture` | 3D モデルのテクスチャ。属性がない・`"true"` なら表示、それ以外（`""`・`"false"` など）は非表示（1.0.3 と同じ）。ビューアを開いたときにも設定を反映。 |
@@ -281,6 +281,52 @@ document.addEventListener('cc-viewer-close', () => {
 </cc-swiper-slide>
 ```
 
+glTF モデルも同じ属性で指定します。
+
+```html
+<cc-swiper-slide
+  image-url="model.glb"
+  image-type="3dmodel"
+  caption="石造物"
+  fit-to-container>
+</cc-swiper-slide>
+```
+
+### 3D モデルの形式
+
+`image-type="3dmodel"` は glTF 2.0（`.glb`・`.gltf`）と OBJ を表示します。3D モデルの属性
+（`fit-to-container`・`camera-position`・`camera-target`・`show-texture`・`debug-mode`）、ビューアの操作、
+「Texture」ボタン、自動サムネイルは、どちらの形式でも同じように効きます。
+
+- **形式の判別。** URL のパスの拡張子で決めます。`.glb`・`.gltf` は glTF、`.obj` は OBJ です。
+  クエリ文字列とフラグメントは無視するので、署名付き URL でも効きます。拡張子のない URL
+  （API の URL など）は、応答の `Content-Type`（`model/gltf-binary`・`model/gltf+json`）か先頭のバイト
+  （GLB は `glTF`、glTF の JSON は `{`）で見分けます。どちらでもなければ、これまでどおり OBJ として読みます。
+  別の 3D 形式の拡張子（`.fbx`・`.stl`・`.ply` など）は、OBJ として読まず「Unsupported 3D model format」の
+  誤りを出します。
+- **`.gltf` が参照するファイル**（`.bin` のバッファと画像）は、`.gltf` と同じフォルダからの相対パスで読みます。
+  CORS の条件はモデル本体と同じで、サムネイルの生成では 1 件ごとに 64 MiB の上限が掛かります。
+  どれか 1 つでも読めないと、そのファイル名を示す誤りをビューアに出します。`.glb` と、`data:` URI だけの
+  `.gltf` は、ほかのファイルを要りません。
+- **照明と色。** PBR の材質は、Chuci がブラウザ内で作る環境光（小さな室内を計算で作ったもの。HDR ファイルは
+  取りに行きません）で照らし、トーンマップは Khronos PBR Neutral、出力は sRGB です。OBJ は従来の照明と
+  陰影のままです。照明なしの材質（`KHR_materials_unlit`）は基本色をそのまま表示します。
+- **テクスチャ OFF。** `show-texture="false"` と Texture ボタンは、OBJ と同じく、全材質を無地の灰色に
+  替え、また戻します。
+- **アニメーション。** アニメーションを持つモデルは、保存されている姿（最初の姿）で表示し、再生はしません。
+  ファイルの中のカメラと光源は使いません。
+- **圧縮。** Meshopt（`EXT_meshopt_compression`）は、three.js に同梱の復号器（小さな WebAssembly。使うモデル
+  のときだけ読み込む。Content Security Policy には `'wasm-unsafe-eval'` が要る）で対応します。Draco
+  （`KHR_draco_mesh_compression`）と KTX2 / Basis のテクスチャ（必須のとき）は**未対応**で、ビューアに
+  「Unsupported glTF compression: Draco」「…: KTX2 …」と出します。これらの復号器は大きな WebAssembly で、
+  three.js は通常 CDN から取得しますが、Chuci は他のサイトからコードを取得しません。Draco なし、または
+  Meshopt、あるいは PNG・JPEG のテクスチャで出力し直してください。
+- **誤り。** ファイルがない・壊れている・途中で切れている・版が未対応・上の圧縮、はいずれも OBJ と同じく
+  ビューアの誤りの文として出ます。ビューアを閉じたとき、別のスライドへ移ったとき、読み込み中に閉じたときに、
+  3D の資源は解放されます。
+- **読み込み。** glTF の読み取り部は別の chunk で、glTF モデルを開く・サムネイルを作るときだけ読み込みます。
+  glTF を表示しないページは、これを取得しません。
+
 ### Gaussian スプラッティング
 
 ```html
@@ -353,7 +399,7 @@ await appendSlideWithThumbnail(swiper, slide, storeBlob, controller.signal);
 他のスライドは表示位置の近くに移ったときに生成します。鍵と取得には、文書の基準 URL で解決した
 絶対 URL（`image-url`・`material-url`）を使います。
 
-生成時に取得する元データは、OBJ・MTL・テクスチャを含めて応答 1 件につき 64 MiB までです。
+生成時に取得する元データは、OBJ・MTL・glTF・`.bin`・テクスチャを含めて応答 1 件につき 64 MiB までです。
 上限を超えると種類のアイコンのままとし、IndexedDB には保存しません。
 YouTube の公開サムネイルを CORS などで取得できない場合は、有効な動画 ID があれば公開画像 URL を直接使います。
 その他の失敗時は種類のアイコンのままとし、失敗はページを開いている間だけ記憶します。
@@ -363,6 +409,7 @@ YouTube の公開サムネイルを CORS などで取得できない場合は、
 ホストページに CSP を設定する場合は、使う機能に応じて次の許可を追加してください。
 
 - Gaussian（Spark）には `script-src` の `'wasm-unsafe-eval'` と `worker-src` の `blob:` が必要です。Blob の Worker 作成時に例外が起きると、Spark は `data:` の Worker を試します。このフォールバックを使う場合は `worker-src` に `data:` も許可してください。
+- glTF モデルは、three.js が復号する前に `blob:` URL へ読み込みます。`connect-src` と `img-src` に `blob:` を許可してください。Meshopt 圧縮のモデルには `script-src` の `'wasm-unsafe-eval'` も要ります。
 - サムネイルの自動生成では、`img-src` の `blob:` を生成した画像に、`data:` を種類のアイコンに使います。パノラマやモデルのテクスチャを読み込む際にも Blob 画像を使います。動画サムネイルの生成には `media-src` の `blob:` が必要です。 カルーセルの前後ボタンも `img-src` の `data:` を使います。
 - YouTube の再生には `frame-src https://www.youtube.com https://www.youtube-nocookie.com` が必要です。YouTube の公開サムネイルを取得するため `connect-src` に、画像として直接表示するフォールバックのため `img-src` に `https://i.ytimg.com` を許可してください。
 - パッケージと遅延読み込みチャンクの配信元は `script-src`、fetch するメディアの配信元は `connect-src` に許可してください。直接表示する画像・動画の配信元はそれぞれ `img-src`・`media-src` に許可してください。`blob:` や `data:` のメディアを指定する場合も、実際に使うスキームを許可してください。
