@@ -1,4 +1,4 @@
-import { _ as Ne, $ as Oe, o as V, a0 as Ce, a1 as Te, M as N, a2 as Re, x as ie, a3 as Fe, a4 as ke, a5 as Z, a6 as xe, z as Pe, a7 as D, A as Ee, a8 as I, V as Ae, p as P, L as O, b as K, a9 as He, aa as ve, e as X, a as k, Q as we, ab as re, B as Me, ac as De, ad as Ue, r as W, ae as Ge, af as _e, ag as Be, ah as Ke, ai as je, j as ee, N as Le, aj as te, ak as Ve, al as Xe, am as ze, an as Y, ao as qe, D as We, ap as B, aq as Ye, ar as Je, as as Qe, at as $e, au as Ze, av as et, aw as j, P as tt, Y as nt, O as st, ax as it, ay as rt, az as ot, aA as at, aB as Se, aC as ct, w as oe, aD as ae, aE as ce, aF as ue, C as le, aG as ut, aH as lt, q as dt, aI as ft, aJ as ht, n as pt, aK as mt } from "./index-DzFXDVlO.js";
+import { af as Ne, ag as Oe, u as V, B as Ce, ah as Te, b as N, ai as Re, aa as ie, aj as Fe, ak as ke, al as $, am as xe, L as Pe, e as D, F as Ee, an as I, V as Ae, g as P, Z as O, S as K, ao as He, v as ve, r as X, p as k, Q as we, ap as re, j as Me, i as De, aq as Ge, a4 as W, ar as Ue, as as _e, at as Be, au as Ke, av as je, _ as ee, a7 as Le, R as te, aw as Ve, ax as Xe, P as ze, m as Y, l as qe, x as We, d as B, ay as Ye, az as Je, n as Qe, aA as Ze, aB as $e, o as et, G as j, X as tt, M as nt, O as st, aC as it, aD as rt, aE as ot, aF as at, aG as Se, aH as ct, a as oe, aI as ae, aJ as ce, aK as ue, C as le, f as ut, aL as lt, q as dt, aM as ft, t as ht, a2 as pt, aN as mt } from "./three-stage-B-6jpz4Z.js";
 class gt extends Ne {
   constructor() {
     super(), this.name = "RoomEnvironment", this.position.y = -3.5;
@@ -46,7 +46,7 @@ function v(d) {
 function de(d, e) {
   if (e === ke)
     return console.warn("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles."), d;
-  if (e === Z || e === xe) {
+  if (e === $ || e === xe) {
     let t = d.getIndex();
     if (t === null) {
       const i = [], r = d.getAttribute("position");
@@ -58,7 +58,7 @@ function de(d, e) {
         return console.error("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Undefined position attribute. Processing not possible."), d;
     }
     const s = t.count - 2, n = [];
-    if (e === Z)
+    if (e === $)
       for (let i = 1; i <= s; i++)
         n.push(t.getX(0)), n.push(t.getX(i)), n.push(t.getX(i + 1));
     else
@@ -267,10 +267,10 @@ class Rt extends Pe {
             r[l] = new Dt(i, this.dracoLoader);
             break;
           case g.KHR_TEXTURE_TRANSFORM:
-            r[l] = new Ut();
+            r[l] = new Gt();
             break;
           case g.KHR_MESH_QUANTIZATION:
-            r[l] = new Gt();
+            r[l] = new Ut();
             break;
           default:
             f.indexOf(l) >= 0 && a[l] === void 0 && console.warn('THREE.GLTFLoader: Unknown extension "' + l + '".');
@@ -685,11 +685,11 @@ class Ht {
     }));
   }
 }
-const be = "glTF", G = 12, he = { JSON: 1313821514, BIN: 5130562 };
+const be = "glTF", U = 12, he = { JSON: 1313821514, BIN: 5130562 };
 class vt {
   constructor(e) {
     this.name = g.KHR_BINARY_GLTF, this.content = null, this.body = null;
-    const t = new DataView(e, 0, G), s = new TextDecoder();
+    const t = new DataView(e, 0, U), s = new TextDecoder();
     if (this.header = {
       magic: s.decode(new Uint8Array(e.slice(0, 4))),
       version: t.getUint32(4, !0),
@@ -698,17 +698,17 @@ class vt {
       throw new Error("THREE.GLTFLoader: Unsupported glTF-Binary header.");
     if (this.header.version < 2)
       throw new Error("THREE.GLTFLoader: Legacy binary file detected.");
-    const n = this.header.length - G, i = new DataView(e, G);
+    const n = this.header.length - U, i = new DataView(e, U);
     let r = 0;
     for (; r < n; ) {
       const a = i.getUint32(r, !0);
       r += 4;
       const o = i.getUint32(r, !0);
       if (r += 4, o === he.JSON) {
-        const c = new Uint8Array(e, G + r, a);
+        const c = new Uint8Array(e, U + r, a);
         this.content = s.decode(c);
       } else if (o === he.BIN) {
-        const c = G + r;
+        const c = U + r;
         this.body = e.slice(c, c + a);
       }
       r += a;
@@ -732,7 +732,7 @@ class Dt {
     for (const u in e.attributes) {
       const l = ne[u] || u.toLowerCase();
       if (r[u] !== void 0) {
-        const f = s.accessors[e.attributes[u]], h = U[f.componentType];
+        const f = s.accessors[e.attributes[u]], h = G[f.componentType];
         c[l] = h.name, o[l] = f.normalized === !0;
       }
     }
@@ -749,7 +749,7 @@ class Dt {
     });
   }
 }
-class Ut {
+class Gt {
   constructor() {
     this.name = g.KHR_TEXTURE_TRANSFORM;
   }
@@ -773,7 +773,7 @@ class Ut {
     return e.needsUpdate = !0, e;
   }
 }
-class Gt {
+class Ut {
   constructor() {
     this.name = g.KHR_MESH_QUANTIZATION;
   }
@@ -812,7 +812,7 @@ const y = {
   TRIANGLES: 4,
   TRIANGLE_STRIP: 5,
   TRIANGLE_FAN: 6
-}, U = {
+}, G = {
   5120: Int8Array,
   5121: Uint8Array,
   5122: Int16Array,
@@ -932,12 +932,12 @@ function zt(d, e) {
 function qt(d) {
   let e;
   const t = d.extensions && d.extensions[g.KHR_DRACO_MESH_COMPRESSION];
-  if (t ? e = "draco:" + t.bufferView + ":" + t.indices + ":" + $(t.attributes) : e = d.indices + ":" + $(d.attributes) + ":" + d.mode, d.targets !== void 0)
+  if (t ? e = "draco:" + t.bufferView + ":" + t.indices + ":" + Z(t.attributes) : e = d.indices + ":" + Z(d.attributes) + ":" + d.mode, d.targets !== void 0)
     for (let s = 0, n = d.targets.length; s < n; s++)
-      e += ":" + $(d.targets[s]);
+      e += ":" + Z(d.targets[s]);
   return e;
 }
-function $(d) {
+function Z(d) {
   let e = "";
   const t = Object.keys(d).sort();
   for (let s = 0, n = t.length; s < n; s++)
@@ -972,7 +972,7 @@ class Jt {
       const o = a.match(/Version\/(\d+)/);
       n = s && o ? parseInt(o[1], 10) : -1, i = a.indexOf("Firefox") > -1, r = i ? a.match(/Firefox\/([0-9]+)\./)[1] : -1;
     }
-    typeof createImageBitmap > "u" || s && n < 17 || i && r < 98 ? this.textureLoader = new De(this.options.manager) : this.textureLoader = new Ue(this.options.manager), this.textureLoader.setCrossOrigin(this.options.crossOrigin), this.textureLoader.setRequestHeader(this.options.requestHeader), this.fileLoader = new Ee(this.options.manager), this.fileLoader.setResponseType("arraybuffer"), this.options.crossOrigin === "use-credentials" && this.fileLoader.setWithCredentials(!0);
+    typeof createImageBitmap > "u" || s && n < 17 || i && r < 98 ? this.textureLoader = new De(this.options.manager) : this.textureLoader = new Ge(this.options.manager), this.textureLoader.setCrossOrigin(this.options.crossOrigin), this.textureLoader.setRequestHeader(this.options.requestHeader), this.fileLoader = new Ee(this.options.manager), this.fileLoader.setResponseType("arraybuffer"), this.options.crossOrigin === "use-credentials" && this.fileLoader.setWithCredentials(!0);
   }
   setExtensions(e) {
     this.extensions = e;
@@ -1212,21 +1212,21 @@ class Jt {
   loadAccessor(e) {
     const t = this, s = this.json, n = this.json.accessors[e];
     if (n.bufferView === void 0 && n.sparse === void 0) {
-      const r = J[n.type], a = U[n.componentType], o = n.normalized === !0, c = new a(n.count * r);
+      const r = J[n.type], a = G[n.componentType], o = n.normalized === !0, c = new a(n.count * r);
       return Promise.resolve(new W(c, r, o));
     }
     const i = [];
     return n.bufferView !== void 0 ? i.push(this.getDependency("bufferView", n.bufferView)) : i.push(null), n.sparse !== void 0 && (i.push(this.getDependency("bufferView", n.sparse.indices.bufferView)), i.push(this.getDependency("bufferView", n.sparse.values.bufferView))), Promise.all(i).then(function(r) {
-      const a = r[0], o = J[n.type], c = U[n.componentType], u = c.BYTES_PER_ELEMENT, l = u * o, f = n.byteOffset || 0, h = n.bufferView !== void 0 ? s.bufferViews[n.bufferView].byteStride : void 0, p = n.normalized === !0;
+      const a = r[0], o = J[n.type], c = G[n.componentType], u = c.BYTES_PER_ELEMENT, l = u * o, f = n.byteOffset || 0, h = n.bufferView !== void 0 ? s.bufferViews[n.bufferView].byteStride : void 0, p = n.normalized === !0;
       let T, m;
       if (h && h !== l) {
         const R = Math.floor(f / h), M = "InterleavedBuffer:" + n.bufferView + ":" + n.componentType + ":" + R + ":" + n.count;
         let A = t.cache.get(M);
-        A || (T = new c(a, R * h, n.count * h / u), A = new Ge(T, h / u), t.cache.add(M, A)), m = new ct(A, o, f % h / u, p);
+        A || (T = new c(a, R * h, n.count * h / u), A = new Ue(T, h / u), t.cache.add(M, A)), m = new ct(A, o, f % h / u, p);
       } else
         a === null ? T = new c(n.count * o) : T = new c(a, f, n.count * o), m = new W(T, o, p);
       if (n.sparse !== void 0) {
-        const R = J.SCALAR, M = U[n.sparse.indices.componentType], A = n.sparse.indices.byteOffset || 0, x = n.sparse.values.byteOffset || 0, w = new M(r[1], A, n.sparse.count * R), L = new c(r[2], x, n.sparse.count * o);
+        const R = J.SCALAR, M = G[n.sparse.indices.componentType], A = n.sparse.indices.byteOffset || 0, x = n.sparse.values.byteOffset || 0, w = new M(r[1], A, n.sparse.count * R), L = new c(r[2], x, n.sparse.count * o);
         a !== null && (m = new W(m.array.slice(), m.itemSize, m.normalized)), m.normalized = !1;
         for (let E = 0, S = w.length; E < S; E++) {
           const H = w[E];
@@ -1428,7 +1428,7 @@ class Jt {
         r.push(l.promise);
       else {
         let f;
-        c.extensions && c.extensions[g.KHR_DRACO_MESH_COMPRESSION] ? f = i(c) : f = ge(new Me(), c, t), c.mode === y.TRIANGLE_STRIP ? f = f.then((h) => de(h, xe)) : c.mode === y.TRIANGLE_FAN && (f = f.then((h) => de(h, Z))), n[u] = { primitive: c, promise: f }, r.push(f);
+        c.extensions && c.extensions[g.KHR_DRACO_MESH_COMPRESSION] ? f = i(c) : f = ge(new Me(), c, t), c.mode === y.TRIANGLE_STRIP ? f = f.then((h) => de(h, xe)) : c.mode === y.TRIANGLE_FAN && (f = f.then((h) => de(h, $))), n[u] = { primitive: c, promise: f }, r.push(f);
       }
     }
     return Promise.all(r);
@@ -1458,9 +1458,9 @@ class Jt {
         } else if (m.mode === y.LINES)
           R = new Qe(T, M);
         else if (m.mode === y.LINE_STRIP)
-          R = new $e(T, M);
-        else if (m.mode === y.LINE_LOOP)
           R = new Ze(T, M);
+        else if (m.mode === y.LINE_LOOP)
+          R = new $e(T, M);
         else if (m.mode === y.POINTS)
           R = new et(T, M);
         else
@@ -1721,7 +1721,7 @@ function Qt(d, e, t) {
         new k(o[0], o[1], o[2]),
         new k(c[0], c[1], c[2])
       ), a.normalized) {
-        const u = se(U[a.componentType]);
+        const u = se(G[a.componentType]);
         n.min.multiplyScalar(u), n.max.multiplyScalar(u);
       }
     } else {
@@ -1739,7 +1739,7 @@ function Qt(d, e, t) {
         const f = t.json.accessors[l.POSITION], h = f.min, p = f.max;
         if (h !== void 0 && p !== void 0) {
           if (o.setX(Math.max(Math.abs(h[0]), Math.abs(p[0]))), o.setY(Math.max(Math.abs(h[1]), Math.abs(p[1]))), o.setZ(Math.max(Math.abs(h[2]), Math.abs(p[2]))), f.normalized) {
-            const T = se(U[f.componentType]);
+            const T = se(G[f.componentType]);
             o.multiplyScalar(T);
           }
           a.max(o);
@@ -1774,16 +1774,16 @@ function ge(d, e, t) {
     return e.targets !== void 0 ? Xt(d, e.targets, t) : d;
   });
 }
-const $t = 1179937895, Zt = 1313821514;
+const Zt = 1179937895, $t = 1313821514;
 function en(d) {
   let e;
-  if (d.byteLength >= 4 && new DataView(d).getUint32(0, !0) === $t) {
+  if (d.byteLength >= 4 && new DataView(d).getUint32(0, !0) === Zt) {
     if (d.byteLength < 20) throw new Error("Invalid GLB file: the header is truncated");
     const n = new DataView(d), i = n.getUint32(4, !0);
     if (i !== 2) throw new Error(`Unsupported GLB version: ${i} (only version 2 is supported)`);
     if (n.getUint32(8, !0) > d.byteLength) throw new Error("Invalid GLB file: the file is truncated");
     const r = n.getUint32(12, !0);
-    if (n.getUint32(16, !0) !== Zt || 20 + r > d.byteLength)
+    if (n.getUint32(16, !0) !== $t || 20 + r > d.byteLength)
       throw new Error("Invalid GLB file: the JSON chunk is missing or truncated");
     e = new TextDecoder().decode(new Uint8Array(d, 20, r));
   } else

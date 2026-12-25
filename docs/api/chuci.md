@@ -160,8 +160,11 @@ types are exported from `@c4h/chuci`.
 Existing `cc-swiper` and `cc-swiper-slide` markup needs no API changes. Review the
 new shared appearance and dependency/deployment changes: Swiper.js, viewer.js,
 gsplat, and the A-Frame CDN are gone; three.js is bundled. With the ESM build,
-keep every file in `dist/` together so the separate Spark chunk can load on
-demand. The UMD/CDN build contains Spark instead of loading a separate chunk.
+keep every file in `dist/` together so the separate chunks can load on demand:
+the three.js code (panorama, 3D models, Gaussian splats, and their automatic
+thumbnails) is fetched when the first such slide is opened, and a page of images,
+video, and YouTube fetches none of it. Spark is a further chunk for Gaussian
+slides. The UMD/CDN build is one file with everything in it.
 
 Also review attributes that previously did not affect rendering. Gaussian
 `camera-position` and `camera-target`, and 3D model `show-texture` and
@@ -235,8 +238,20 @@ single `cc-viewer` for direct control.
   `CcViewerYoutube`, `CcViewerVideo`, `CcViewer3DModel`, and
   `CcViewerGaussian` are no longer exported.
 - **Size and requirements.** The UMD build is about 3.3 MB (about 0.90 MB in
-  1.0.3) because three.js and Spark are bundled. Panorama viewing requires
-  WebGL 2. three.js and Spark are no longer listed in `dependencies`.
+  1.0.3) because three.js and Spark are bundled. The ESM build splits them off:
+  the files a page loads up front are about 0.09 MB (26 kB gzipped), and the
+  three.js chunk (about 0.98 MB, 0.2 MB gzipped) is fetched when a panorama, 3D
+  model, or Gaussian slide is first opened or needs an automatic thumbnail. Panorama
+  viewing requires WebGL 2. three.js and Spark are no longer listed in `dependencies`.
+- **Loading the chunks.** The chunks are found by relative `import()` paths, so Vite,
+  esbuild, and a `<script type="module">` that loads `dist/chuci.js` resolve them
+  with no setting; nothing is fetched from another origin. webpack splits the chunks
+  again its own way, and, as for any chunk it splits, its `output.publicPath` must be
+  set (not `auto`) when the bundle is loaded as a module script. A slide
+  that is closed or left before its chunk arrives draws nothing. If a chunk cannot be fetched
+  (offline, a missing file), the viewer shows "Failed to load the panorama
+  renderer" (or "3D model renderer", "Gaussian splat renderer") with the reason, `generateThumbnail`
+  rejects with the same message, and a later open or request fetches the chunk again.
 - **`show-texture` and video `fit-to-container`** are read as in 1.0.3 (see the
   attribute table above).
 

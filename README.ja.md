@@ -143,10 +143,20 @@ pnpm test
 ## 同梱する依存ライブラリ
 
 Chuci はカルーセルとビューアを自前で実装し、three.js と Spark を同梱します。
-Swiper.js・viewer.js・gsplat・A-Frame は使用しません。ESM ビルドでは Spark が
-別チャンクとなり、Gaussian の表示またはサムネイル生成で必要になったときに
-読み込まれるため、配布時は `dist/` 内のすべてのファイルを一緒に配置してください。
-UMD・CDN ビルドでは別チャンクを読み込まず、Spark を内包しています。
+Swiper.js・viewer.js・gsplat・A-Frame は使用しません。ESM ビルドでは、three.js を
+使う部分（パノラマ・3D モデル・Gaussian と、その自動サムネイル）が別チャンクに
+分かれ、その種類のスライドを最初に開くとき、またはサムネイルが要るときに読み
+込まれます。画像・動画・YouTube だけのページはこれらを一切取得せず、読み込む
+ファイルは約 0.09 MB（gzip で 26 kB）です（以前は 1.1 MB、gzip で 240 kB）。
+Spark はさらに別のチャンクで、Gaussian のスライドのときだけ取得します。配布時は
+`dist/` 内のすべてのファイルを一緒に配置してください。チャンクは相対パスの
+`import()` で見つけるので、Vite・esbuild や、`<script type="module">` で
+`dist/chuci.js` を読む場合は、設定なしで解決します（webpack はチャンクを自分の
+方式で分け直すので、束ねたものをモジュールのスクリプトで読むときは、ほかの分割
+チャンクと同じく `output.publicPath` の指定が要ります）。チャンクを取得できないとき
+（オフライン・ファイルの欠落）は、ビューアに「Failed to load the ... renderer」と
+理由を出し、次にそのスライドを開くときに取得し直します。UMD・CDN ビルドは
+three.js と Spark を 1 ファイルに内包し、ほかのファイルを読み込みません。
 
 <!-- SECTION 8: Ecosystem / Related Repositories -->
 ## エコシステム
@@ -213,7 +223,7 @@ THE SOFTWARE.
 
 2.0 は破壊的変更を含みます。変更の一覧は [CHANGELOG](CHANGELOG.md)、手順とコード例は [`docs/api/chuci.ja.md` の「2.0 への移行」](docs/api/chuci.ja.md#20-への移行) にあります。
 
-- `cc-swiper`・`cc-swiper-slide` を HTML に書くだけの使い方は、マークアップを変えずに動きます。配布物は `dist/` の全ファイルを一緒に配置してください（ESM ビルドは Spark を別チャンクで読み込みます）。
+- `cc-swiper`・`cc-swiper-slide` を HTML に書くだけの使い方は、マークアップを変えずに動きます。配布物は `dist/` の全ファイルを一緒に配置してください（ESM ビルドは three.js と Spark の部分を別チャンクにし、パノラマ・3D モデル・Gaussian のスライドが要るときだけ読み込みます）。
 - メディア別の `cc-viewer-*` 要素は削除しました。`cc-viewer` に置き換えてください。
 - JavaScript から `cc-viewer.open(url, type, attributes)`・`setSwiper`・`setCurrentSlideIndex`・`cc-swiper.slider`・`slidechange` を使っている場合は、`open(items, index, { loop })`・`openViewer(index)`・`cc-swiper-index-change`・`cc-viewer-index-change` に書き換えてください。
 - `youtube` 種別は YouTube の動画だけを表示します。YouTube 以外のページを指定していたスライドはエラー表示になります。

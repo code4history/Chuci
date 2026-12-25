@@ -2,6 +2,7 @@ import type { MediaItem } from "@/core/media-item";
 import { ThumbnailCache, thumbnailCacheKey } from "./cache";
 import { onThumbnailProgress, ThumbnailSourceTooLargeError } from "./source";
 import { resolveThumbnailItem } from "./urls";
+import { LazyModuleError } from "@/utils/lazy-module";
 import {
   DEFAULT_THUMBNAIL_SIZE,
   generateThumbnail,
@@ -179,9 +180,9 @@ export class ThumbnailQueue {
     } catch (error) {
       blob = undefined;
       if (!(error instanceof ThumbnailSourceTooLargeError)) fallback = this.failureFallback(task.item);
-      // A real generation failure is remembered for the page. Abandonment
-      // and timeouts may succeed when a later consumer requests the same key.
-      if (!signal.aborted) this.failures.set(task.key, fallback);
+      // A real generation failure is remembered for the page. Abandonment, timeouts and a chunk
+      // that could not be fetched (offline, a 404) may succeed when a later consumer requests the same key.
+      if (!signal.aborted && !(error instanceof LazyModuleError)) this.failures.set(task.key, fallback);
     } finally {
       settled = true;
       clearTimeout(deadline);
