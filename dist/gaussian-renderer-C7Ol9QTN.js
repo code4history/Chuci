@@ -1,4 +1,6 @@
-import { M as Qg, O as BQ, B as ZQ, F as lg, S as mQ, D as WQ, G as CQ, V as iI, a as Y, T as XQ, W as pg, b as ZI, U as aI, R as hI, c as SI, Q as JA, d as CA, e as JI, C as VQ, f as KA, g as f, h as d, P as vQ, i as jQ, L as zQ, j as fg, k as _Q, l as $Q, m as AB, n as IB, o as bg, p as mA, q as gB, I as QB, r as Pg, s as $, t as Fg, N as WA, u as pI, v as wI, w as EQ, x as DQ, y as BB, z as CB, A as EB, E as DB, H as iB, J as wB, K as oB, X as GB, Y as sB, Z as Tg } from "./index-DzFXDVlO.js";
+import { b as Qg, O as BQ, j as ZQ, k as lg, w as mQ, x as WQ, y as CQ, V as iI, p as Y, z as XQ, W as pg, S as ZI, U as aI, E as hI, H as SI, Q as JA, I as CA, r as JI, C as VQ, J as KA, K as f, N as d, X as vQ, Y as jQ, Z as zQ, _ as fg, $ as _Q, a0 as $Q, a1 as AB, a2 as IB, u as bg, g as mA, q as gB, a3 as QB, a4 as Pg, a5 as $, a6 as Fg, a7 as WA, a8 as pI, a9 as wI, a as EQ, aa as DQ, L as BB, F as CB, ab as EB, ac as DB, ad as iB, T as wB, M as oB } from "./three-stage-B-6jpz4Z.js";
+import { G as GB } from "./index-CkQ5Jub8.js";
+import { O as sB, p as Tg } from "./orbit-rig-D0Y11xic.js";
 const kB = new BQ(-1, 1, 1, -1, 0, 1);
 class yB extends ZQ {
   constructor() {
@@ -542,7 +544,7 @@ var HA = class {
       }
       case "mat2":
       case "mat2x2": {
-        const I = A, Q = I instanceof iB ? I.elements : A;
+        const I = A, Q = I instanceof DB ? I.elements : A;
         return `${g}(${new Array(4).fill(0).map((B, C) => e(Q[C])).join(", ")})`;
       }
       case "mat2x3": {
@@ -799,7 +801,7 @@ var bB = class extends K {
   dynoOut() {
     return new z(this, this.outKey);
   }
-}, PB = Number.parseInt(DB), TB = PB >= 179, MI = /* @__PURE__ */ new Float32Array(1), fI = new Uint32Array(MI.buffer), cg = "Float16Array" in globalThis, Ug = cg ? new globalThis.Float16Array(1) : null, RQ = new Uint16Array(Ug?.buffer);
+}, PB = Number.parseInt(EB), TB = PB >= 179, MI = /* @__PURE__ */ new Float32Array(1), fI = new Uint32Array(MI.buffer), cg = "Float16Array" in globalThis, Ug = cg ? new globalThis.Float16Array(1) : null, RQ = new Uint16Array(Ug?.buffer);
 function jI(g) {
   return MI[0] = g, fI[0];
 }
@@ -5307,7 +5309,7 @@ void main() {
     #include <logdepthbuf_vertex>
 }`, Ig = null;
 function FI() {
-  return Ig || (BB.splatDefines = SE, Ig = {
+  return Ig || (iB.splatDefines = SE, Ig = {
     splatVertex: RE,
     splatFragment: JE,
     computeVec4Template: hE,
@@ -7449,9 +7451,9 @@ function AQ(g, A, I, Q) {
 var IQ = (() => {
   const g = new KA(/* @__PURE__ */ new Uint32Array(16384), 4096, 1, f, d);
   return g.internalFormat = "RGBA32UI", g.needsUpdate = !0, g;
-})(), fQ = class extends CB {
+})(), fQ = class extends BB {
   constructor(g) {
-    super(g), this.fileLoader = new EB(g);
+    super(g), this.fileLoader = new CB(g);
   }
   load(g, A, I, Q) {
     return this.loadInternal({
@@ -8918,7 +8920,7 @@ new Y(-1, -3, 1).normalize(), new mA(1, 1, 1), new mA(0.5, 0.5, 1);
 new mA(1, 1, 1), new mA(0.25, 0.25, 0.5);
 const VE = 1132;
 function vE(g) {
-  return sB.radToDeg(2 * Math.atan(g / (2 * VE)));
+  return oB.radToDeg(2 * Math.atan(g / (2 * VE)));
 }
 const gQ = {
   position: [
@@ -8982,7 +8984,7 @@ async function $E(g, A, I, Q, B) {
     throw s?.(), g.scene.remove(D, i), o(), G;
   }
 }
-class ID {
+class QD {
   stage;
   rig;
   cleanup;
@@ -8998,10 +9000,10 @@ class ID {
     try {
       this.loadState = "Loading", E = this.stage = new wB(A), Q.requestDebugRefresh();
       const { home: o } = await $E(E, I, C);
-      C.throwIfAborted(), D = new oB(A, (G) => {
+      C.throwIfAborted(), D = new GB(A, (G) => {
         G.kind === "start" && Q.reportInteraction();
       });
-      const s = new GB(E.camera, D);
+      const s = new sB(E.camera, D);
       i = this.rig = s, s.setHome(o.position, o.target), E.onResize(() => Q.requestDebugRefresh()), E.onFrame((G) => s.update(G)), this.loadState = "Ready", Q.requestDebugRefresh();
     } catch (o) {
       throw this.cleanup === w && (w(), this.loadState = "Error", Q.requestDebugRefresh()), o;
@@ -9023,7 +9025,7 @@ class ID {
   }
 }
 export {
-  ID as GaussianRenderer,
+  QD as GaussianRenderer,
   gQ as LEGACY_GAUSSIAN_DEFAULT_VIEW,
   VE as LEGACY_GAUSSIAN_FOCAL_LENGTH_PX,
   vE as legacyGaussianVerticalFov,
