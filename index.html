@@ -169,6 +169,23 @@
             camera-target="0,0,0">
           </cc-swiper-slide>
           
+          <!-- glTF Binary (GLB): mesh, material and texture in one file -->
+          <cc-swiper-slide
+            image-url="./assets/models/sample-cube.glb"
+            image-type="3dmodel"
+            caption="3D glTF Binary (GLB)"
+            fit-to-container>
+          </cc-swiper-slide>
+
+          <!-- glTF (JSON) with a separate .bin and texture, read from the same folder -->
+          <cc-swiper-slide
+            image-url="./assets/models/sample-cube.gltf"
+            image-type="3dmodel"
+            caption="3D glTF with external files (texture off)"
+            show-texture="false"
+            camera-position="4,3,5">
+          </cc-swiper-slide>
+
           <!-- 3D Gaussian Splatting -->
           <cc-swiper-slide 
             image-url="https://t.tilemap.jp/3ddata/okuman.splat" 
