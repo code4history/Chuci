@@ -1,12 +1,13 @@
 import {
   AmbientLight, Box3, DirectionalLight, Group, LoadingManager, Material, MathUtils,
-  Matrix4, Mesh, MeshPhongMaterial, Object3D, PerspectiveCamera, Texture, Vector3,
+  Matrix4, Mesh, MeshPhongMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Texture, Vector3,
 } from "three";
 import { MTLLoader } from "three/examples/jsm/loaders/MTLLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { GestureInterpreter } from "@/core/gesture";
 import type { MediaItem } from "@/core/media-item";
 import { fetchThumbnailSource, loadThumbnailImage, ThumbnailSourceTooLargeError } from "@/thumbnails/source";
+import { modelFormatFromUrl, sniffModelFormat, type ModelFormat } from "./model-format";
 import { OrbitRig, parseVec3 } from "./orbit-rig";
 import { disposeThreeResources, ThreeStage } from "./three-stage";
 import type { DebugEntry, MediaRenderer, RendererContext } from "./types";
@@ -51,6 +52,17 @@ async function fetchText(url: string, signal: AbortSignal): Promise<string> {
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`Failed to load ${url} (HTTP ${response.status})`);
   return response.text();
+}
+
+async function fetchBytes(url: string, signal: AbortSignal): Promise<{ bytes: ArrayBuffer; contentType: string }> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`Failed to load ${url} (HTTP ${response.status})`);
+  return { bytes: await response.arrayBuffer(), contentType: response.headers.get("Content-Type") ?? "" };
+}
+
+async function fetchThumbnailBytes(url: string, signal: AbortSignal): Promise<{ bytes: ArrayBuffer; contentType: string }> {
+  const source = await fetchThumbnailSource(url, signal);
+  return { bytes: await source.arrayBuffer(), contentType: source.type };
 }
 
 async function loadModelMaterials(
@@ -133,6 +145,81 @@ function normalizeModel(object: Group): void {
   object.position.addScaledVector(box.getCenter(new Vector3()), -object.scale.x);
 }
 
+type ThumbnailTextures = { document: Document; signal: AbortSignal; showTexture: boolean };
+
+/** A parsed model, before it is framed, textured and added to the stage. */
+type LoadedModel = {
+  object: Group;
+  /** Materials to release with the stage, including ones a texture toggle swaps out. */
+  retained: Set<Material>;
+  /** What "Texture: OFF" shows instead of the model's own materials. */
+  untextured: Material;
+  textures?: ReturnType<typeof trackMaterialTextures>;
+  missingMaterials: boolean;
+  /** Add lights to the stage. It runs synchronously, after the last await of the load. */
+  light(stage: ThreeStage): void;
+};
+
+function lightObj(stage: ThreeStage): void {
+  const light = new DirectionalLight(0xffffff, 1);
+  light.position.set(1, 1, 1);
+  stage.scene.add(new AmbientLight(0x404040, 2), light);
+}
+
+function parseObj(
+  source: string,
+  materials: MTLLoader.MaterialCreator | undefined,
+  materialUrl: string | undefined,
+  thumbnail: ThumbnailTextures | undefined,
+): LoadedModel {
+  const loader = new OBJLoader();
+  const textures = materials && trackMaterialTextures(materials, thumbnail);
+  if (materials) loader.setMaterials(materials);
+  const retained = new Set<Material>();
+  let object: Group;
+  try {
+    // OBJLoader creates only the materials referenced by the geometry.
+    object = loader.parse(source);
+  } catch (error) {
+    if (materials) for (const material of Object.values(materials.materials)) retained.add(material);
+    disposeThreeResources(undefined, retained);
+    throw error;
+  }
+  if (materials) {
+    for (const material of Object.values(materials.materials)) retained.add(material);
+  }
+  return {
+    object, retained, textures, missingMaterials: Boolean(materialUrl && !materials),
+    untextured: new MeshPhongMaterial({ color: 0xcccccc }), light: lightObj,
+  };
+}
+
+async function parseGltf(
+  bytes: ArrayBuffer,
+  url: string,
+  signal: AbortSignal,
+  readBinary: (url: string) => Promise<ArrayBuffer>,
+): Promise<LoadedModel> {
+  const { createEnvironment, loadGltf } = await import("./gltf-model");
+  signal.throwIfAborted();
+  const { object, materials } = await loadGltf({ bytes, url, signal, readBinary });
+  const model: LoadedModel = {
+    object, retained: new Set(materials), missingMaterials: false,
+    untextured: new MeshStandardMaterial({ color: 0xcccccc, roughness: 1, metalness: 0 }),
+    light(stage) {
+      const environment = createEnvironment(stage.renderer);
+      stage.onDispose(environment.dispose);
+      stage.scene.environment = environment.texture;
+      stage.scene.environmentIntensity = 0.8;
+    },
+  };
+  if (signal.aborted) {
+    disposeThreeResources(object, model.retained);
+    signal.throwIfAborted();
+  }
+  return model;
+}
+
 export async function prepareModelScene(
   stage: ThreeStage,
   item: MediaItem,
@@ -146,28 +233,38 @@ export async function prepareModelScene(
   const readText = async (url: string) => forThumbnail
     ? (await fetchThumbnailSource(url, signal)).text()
     : fetchText(url, signal);
-  const [source, materials] = await Promise.all([
-    readText(item.url),
-    materialUrl ? loadModelMaterials(materialUrl, baseURI, signal, readText) : undefined,
-  ]);
-  signal.throwIfAborted();
-
-  const loader = new OBJLoader();
-  const textures = materials && trackMaterialTextures(materials, forThumbnail
+  const readBytes = forThumbnail ? fetchThumbnailBytes : fetchBytes;
+  const thumbnail = forThumbnail
     ? { document: ownerDocument, signal, showTexture: item.showTexture !== false }
-    : undefined);
-  if (materials) loader.setMaterials(materials);
-  const retainedMaterials = new Set<Material>();
-  let object: Group | undefined;
-  try {
-    try {
-      // OBJLoader creates only the materials referenced by the geometry.
-      object = loader.parse(source);
-    } finally {
-      if (materials) {
-        for (const material of Object.values(materials.materials)) retainedMaterials.add(material);
-      }
+    : undefined;
+
+  let format: ModelFormat | undefined = modelFormatFromUrl(item.url, baseURI);
+  let loaded: LoadedModel;
+  if (format === "obj") {
+    const [source, materials] = await Promise.all([
+      readText(item.url),
+      materialUrl ? loadModelMaterials(materialUrl, baseURI, signal, readText) : undefined,
+    ]);
+    signal.throwIfAborted();
+    loaded = parseObj(source, materials, materialUrl, thumbnail);
+  } else {
+    // A name without a usable extension (a signed or API URL): decide by Content-Type or content.
+    const { bytes, contentType } = await readBytes(item.url, signal);
+    signal.throwIfAborted();
+    format ??= sniffModelFormat(bytes, contentType);
+    if (format === "gltf") {
+      loaded = await parseGltf(bytes, new URL(item.url, baseURI).href, signal,
+        async (url) => (await readBytes(url, signal)).bytes);
+    } else {
+      const materials = materialUrl
+        ? await loadModelMaterials(materialUrl, baseURI, signal, readText) : undefined;
+      signal.throwIfAborted();
+      loaded = parseObj(new TextDecoder().decode(bytes), materials, materialUrl, thumbnail);
     }
+  }
+
+  const { object, retained: retainedMaterials, textures, missingMaterials, untextured } = loaded;
+  try {
     normalizeModel(object);
 
     const position = parseVec3(item.cameraPosition);
@@ -183,9 +280,7 @@ export async function prepareModelScene(
       originalMaterials.set(node, material);
       for (const entry of Array.isArray(material) ? material : [material]) retainedMaterials.add(entry);
     });
-    const untextured = new MeshPhongMaterial({ color: 0xcccccc });
     retainedMaterials.add(untextured);
-    const missingMaterials = Boolean(materialUrl && !materials);
     let texturesReady = !textures?.pending.length;
     let textureOn = item.showTexture !== false;
     const displayMaterial = (material: Material): Material =>
@@ -216,12 +311,11 @@ export async function prepareModelScene(
       signal.throwIfAborted();
     }
 
-    const light = new DirectionalLight(0xffffff, 1);
-    light.position.set(1, 1, 1);
     stage.camera.position.copy(home.position);
     stage.camera.lookAt(home.target);
     stage.camera.updateMatrixWorld();
-    stage.scene.add(new AmbientLight(0x404040, 2), light, object);
+    loaded.light(stage);
+    stage.scene.add(object);
     for (const material of retainedMaterials) stage.retainMaterial(material);
     return {
       home,

@@ -1,6 +1,6 @@
 import {
   BufferGeometry, Color, Material, Object3D, PerspectiveCamera, Scene,
-  ShaderMaterial, Texture, WebGLRenderer,
+  ShaderMaterial, Skeleton, Texture, WebGLRenderer,
 } from "three";
 
 /** Release shared resources once, including materials retained for later use. */
@@ -11,10 +11,16 @@ export function disposeThreeResources(
   const geometries = new Set<BufferGeometry>();
   const materials = new Set(retainedMaterials);
   const textures = new Set<Texture>();
+  const skinnedOrInstanced = new Set<{ skeleton?: Skeleton; dispose?: () => void }>();
   root?.traverse((object: Object3D & {
     geometry?: BufferGeometry;
     material?: Material | Material[];
+    skeleton?: Skeleton;
+    isInstancedMesh?: boolean;
+    dispose?: () => void;
   }) => {
+    // Bone textures and instancing buffers are owned by the object, not its geometry.
+    if (object.skeleton || object.isInstancedMesh) skinnedOrInstanced.add(object);
     if (object.geometry) geometries.add(object.geometry);
     if (Array.isArray(object.material)) {
       for (const material of object.material) materials.add(material);
@@ -39,8 +45,16 @@ export function disposeThreeResources(
     }
     material.dispose();
   }
-  for (const texture of textures) texture.dispose();
+  for (const texture of textures) {
+    // A decoded ImageBitmap holds memory outside WebGL until it is closed.
+    (texture.image as { close?: () => void } | null)?.close?.();
+    texture.dispose();
+  }
   for (const geometry of geometries) geometry.dispose();
+  for (const object of skinnedOrInstanced) {
+    object.skeleton?.dispose();
+    object.dispose?.();
+  }
 }
 
 export class ThreeStage {
@@ -53,6 +67,7 @@ export class ThreeStage {
   private readonly frameCallbacks = new Set<(dt: number) => void>();
   private readonly resizeCallbacks = new Set<(width: number, height: number) => void>();
   private readonly retainedMaterials = new Set<Material>();
+  private readonly disposeCallbacks: Array<() => void> = [];
   private frameId = 0;
   private previousTime?: number;
   private width = 0;
@@ -101,6 +116,11 @@ export class ThreeStage {
     this.retainedMaterials.add(material);
   }
 
+  /** Register a release step (for example a render target) that runs when the stage is disposed. */
+  onDispose(cb: () => void): void {
+    this.disposeCallbacks.push(cb);
+  }
+
   async capture(maxSize: number): Promise<Blob> {
     if (this.disposed) throw new Error("The 3D stage was disposed");
     const limit = Math.floor(maxSize);
@@ -135,6 +155,13 @@ export class ThreeStage {
     try {
       disposeThreeResources(this.scene, this.retainedMaterials);
     } finally {
+      for (const cb of this.disposeCallbacks.splice(0)) {
+        try {
+          cb();
+        } catch {
+          // Keep releasing the rest of the stage.
+        }
+      }
       this.retainedMaterials.clear();
       this.scene.clear();
       this.scene.background = null;
