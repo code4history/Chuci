@@ -25812,7 +25812,7 @@ function fc(r, e, t, n) {
   };
 }
 async function S0(r, e, t, n) {
-  const { createEnvironment: i, loadGltf: s } = await import("./gltf-model-CIe6tFXu.js");
+  const { createEnvironment: i, loadGltf: s } = await import("./gltf-model-Cyk5E4Nt.js");
   t.throwIfAborted();
   const { object: a, materials: o } = await s({ bytes: r, url: e, signal: t, readBinary: n }), c = {
     object: a,
@@ -26184,7 +26184,7 @@ async function B0(r, e, t) {
       if (r.showTexture !== !1 && u.textureLoadFailed)
         throw new Error("Failed to load a required model texture");
     } else {
-      const { prepareGaussianScene: u } = await import("./gaussian-renderer-BYjL_jaU.js");
+      const { prepareGaussianScene: u } = await import("./gaussian-renderer-D8qcLVFQ.js");
       t.throwIfAborted(), await u(h, r, t, D0, si);
     }
     t.throwIfAborted();
@@ -27263,7 +27263,7 @@ async function rv(r) {
     case "3dmodel":
       return new E0();
     case "gaussian": {
-      const { GaussianRenderer: e } = await import("./gaussian-renderer-BYjL_jaU.js");
+      const { GaussianRenderer: e } = await import("./gaussian-renderer-D8qcLVFQ.js");
       return new e();
     }
     default:

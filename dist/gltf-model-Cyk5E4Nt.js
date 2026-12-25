@@ -1,4 +1,4 @@
-import { _ as Ne, $ as Oe, o as V, a0 as Ce, a1 as Te, M as N, a2 as Re, x as ie, a3 as Fe, a4 as ke, a5 as Z, a6 as xe, z as Pe, a7 as D, A as Ee, a8 as I, V as Ae, p as P, L as O, b as K, a9 as He, aa as ve, e as X, a as k, Q as we, ab as re, B as _e, ac as De, ad as Ue, r as W, ae as Ge, af as Me, ag as Be, ah as Ke, ai as je, j as ee, N as Le, aj as te, ak as Ve, al as Xe, am as ze, an as Y, ao as qe, D as We, ap as B, aq as Ye, ar as Je, as as Qe, at as $e, au as Ze, av as et, aw as j, P as tt, Y as nt, O as st, ax as it, ay as rt, az as ot, aA as at, aB as Se, aC as ct, w as oe, aD as ae, aE as ce, aF as ue, C as le, aG as ut, aH as lt, q as dt, aI as ft, aJ as ht, n as pt, aK as mt } from "./index-DW0sJsJL.js";
+import { _ as Ne, $ as Oe, o as V, a0 as Ce, a1 as Te, M as N, a2 as Re, x as ie, a3 as Fe, a4 as ke, a5 as Z, a6 as xe, z as Pe, a7 as D, A as Ee, a8 as I, V as Ae, p as P, L as O, b as K, a9 as He, aa as ve, e as X, a as k, Q as we, ab as re, B as Me, ac as De, ad as Ue, r as W, ae as Ge, af as _e, ag as Be, ah as Ke, ai as je, j as ee, N as Le, aj as te, ak as Ve, al as Xe, am as ze, an as Y, ao as qe, D as We, ap as B, aq as Ye, ar as Je, as as Qe, at as $e, au as Ze, av as et, aw as j, P as tt, Y as nt, O as st, ax as it, ay as rt, az as ot, aA as at, aB as Se, aC as ct, w as oe, aD as ae, aE as ce, aF as ue, C as le, aG as ut, aH as lt, q as dt, aI as ft, aJ as ht, n as pt, aK as mt } from "./index-DzFXDVlO.js";
 class gt extends Ne {
   constructor() {
     super(), this.name = "RoomEnvironment", this.position.y = -3.5;
@@ -93,9 +93,9 @@ class Rt extends Pe {
    */
   constructor(e) {
     super(e), this.dracoLoader = null, this.ktx2Loader = null, this.meshoptDecoder = null, this.pluginCallbacks = [], this.register(function(t) {
-      return new _t(t);
-    }), this.register(function(t) {
       return new Mt(t);
+    }), this.register(function(t) {
+      return new _t(t);
     }), this.register(function(t) {
       return new Ft(t);
     }), this.register(function(t) {
@@ -310,7 +310,7 @@ function xt() {
     }
   };
 }
-function M(d, e, t) {
+function _(d, e, t) {
   const s = d.json.materials[e];
   return s.extensions && s.extensions[t] ? s.extensions[t] : null;
 }
@@ -411,19 +411,19 @@ class wt {
     this.parser = e, this.name = g.KHR_MATERIALS_EMISSIVE_STRENGTH;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     return s === null || s.emissiveStrength !== void 0 && (t.emissiveIntensity = s.emissiveStrength), Promise.resolve();
   }
 }
-class _t {
+class Mt {
   constructor(e) {
     this.parser = e, this.name = g.KHR_MATERIALS_CLEARCOAT;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     if (s === null) return Promise.resolve();
     const n = [];
     if (s.clearcoatFactor !== void 0 && (t.clearcoat = s.clearcoatFactor), s.clearcoatTexture !== void 0 && n.push(this.parser.assignTexture(t, "clearcoatMap", s.clearcoatTexture)), s.clearcoatRoughnessFactor !== void 0 && (t.clearcoatRoughness = s.clearcoatRoughnessFactor), s.clearcoatRoughnessTexture !== void 0 && n.push(this.parser.assignTexture(t, "clearcoatRoughnessMap", s.clearcoatRoughnessTexture)), s.clearcoatNormalTexture !== void 0 && (n.push(this.parser.assignTexture(t, "clearcoatNormalMap", s.clearcoatNormalTexture)), s.clearcoatNormalTexture.scale !== void 0)) {
@@ -433,15 +433,15 @@ class _t {
     return Promise.all(n);
   }
 }
-class Mt {
+class _t {
   constructor(e) {
     this.parser = e, this.name = g.KHR_MATERIALS_DISPERSION;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     return s === null || (t.dispersion = s.dispersion !== void 0 ? s.dispersion : 0), Promise.resolve();
   }
 }
@@ -450,10 +450,10 @@ class Lt {
     this.parser = e, this.name = g.KHR_MATERIALS_IRIDESCENCE;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     if (s === null) return Promise.resolve();
     const n = [];
     return s.iridescenceFactor !== void 0 && (t.iridescence = s.iridescenceFactor), s.iridescenceTexture !== void 0 && n.push(this.parser.assignTexture(t, "iridescenceMap", s.iridescenceTexture)), s.iridescenceIor !== void 0 && (t.iridescenceIOR = s.iridescenceIor), t.iridescenceThicknessRange === void 0 && (t.iridescenceThicknessRange = [100, 400]), s.iridescenceThicknessMinimum !== void 0 && (t.iridescenceThicknessRange[0] = s.iridescenceThicknessMinimum), s.iridescenceThicknessMaximum !== void 0 && (t.iridescenceThicknessRange[1] = s.iridescenceThicknessMaximum), s.iridescenceThicknessTexture !== void 0 && n.push(this.parser.assignTexture(t, "iridescenceThicknessMap", s.iridescenceThicknessTexture)), Promise.all(n);
@@ -464,10 +464,10 @@ class St {
     this.parser = e, this.name = g.KHR_MATERIALS_SHEEN;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     if (s === null) return Promise.resolve();
     const n = [];
     if (t.sheenColor = new P(0, 0, 0), t.sheenRoughness = 0, t.sheen = 1, s.sheenColorFactor !== void 0) {
@@ -482,10 +482,10 @@ class yt {
     this.parser = e, this.name = g.KHR_MATERIALS_TRANSMISSION;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     if (s === null) return Promise.resolve();
     const n = [];
     return s.transmissionFactor !== void 0 && (t.transmission = s.transmissionFactor), s.transmissionTexture !== void 0 && n.push(this.parser.assignTexture(t, "transmissionMap", s.transmissionTexture)), Promise.all(n);
@@ -496,10 +496,10 @@ class bt {
     this.parser = e, this.name = g.KHR_MATERIALS_VOLUME;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     if (s === null) return Promise.resolve();
     const n = [];
     t.thickness = s.thicknessFactor !== void 0 ? s.thicknessFactor : 0, s.thicknessTexture !== void 0 && n.push(this.parser.assignTexture(t, "thicknessMap", s.thicknessTexture)), t.attenuationDistance = s.attenuationDistance || 1 / 0;
@@ -512,10 +512,10 @@ class It {
     this.parser = e, this.name = g.KHR_MATERIALS_IOR;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     return s === null || (t.ior = s.ior !== void 0 ? s.ior : 1.5, t.ior === 0 && (t.ior = 1e3)), Promise.resolve();
   }
 }
@@ -524,10 +524,10 @@ class Nt {
     this.parser = e, this.name = g.KHR_MATERIALS_SPECULAR;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     if (s === null) return Promise.resolve();
     const n = [];
     t.specularIntensity = s.specularFactor !== void 0 ? s.specularFactor : 1, s.specularTexture !== void 0 && n.push(this.parser.assignTexture(t, "specularIntensityMap", s.specularTexture));
@@ -540,10 +540,10 @@ class Ot {
     this.parser = e, this.name = g.EXT_MATERIALS_BUMP;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     if (s === null) return Promise.resolve();
     const n = [];
     return t.bumpScale = s.bumpFactor !== void 0 ? s.bumpFactor : 1, s.bumpTexture !== void 0 && n.push(this.parser.assignTexture(t, "bumpMap", s.bumpTexture)), Promise.all(n);
@@ -554,10 +554,10 @@ class Ct {
     this.parser = e, this.name = g.KHR_MATERIALS_ANISOTROPY;
   }
   getMaterialType(e) {
-    return M(this.parser, e, this.name) !== null ? I : null;
+    return _(this.parser, e, this.name) !== null ? I : null;
   }
   extendMaterialParams(e, t) {
-    const s = M(this.parser, e, this.name);
+    const s = _(this.parser, e, this.name);
     if (s === null) return Promise.resolve();
     const n = [];
     return s.anisotropyStrength !== void 0 && (t.anisotropy = s.anisotropyStrength), s.anisotropyRotation !== void 0 && (t.anisotropyRotation = s.anisotropyRotation), s.anisotropyTexture !== void 0 && n.push(this.parser.assignTexture(t, "anisotropyMap", s.anisotropyTexture)), Promise.all(n);
@@ -658,9 +658,9 @@ class Ht {
     return a.length < 1 ? null : (a.push(this.parser.createNodeMesh(e)), Promise.all(a).then((c) => {
       const u = c.pop(), l = u.isGroup ? u.children : [u], f = c[0].count, h = [];
       for (const p of l) {
-        const T = new X(), m = new k(), R = new we(), _ = new k(1, 1, 1), A = new Re(p.geometry, p.material, f);
+        const T = new X(), m = new k(), R = new we(), M = new k(1, 1, 1), A = new Re(p.geometry, p.material, f);
         for (let w = 0; w < f; w++)
-          o.TRANSLATION && m.fromBufferAttribute(o.TRANSLATION, w), o.ROTATION && R.fromBufferAttribute(o.ROTATION, w), o.SCALE && _.fromBufferAttribute(o.SCALE, w), A.setMatrixAt(w, T.compose(m, R, _));
+          o.TRANSLATION && m.fromBufferAttribute(o.TRANSLATION, w), o.ROTATION && R.fromBufferAttribute(o.ROTATION, w), o.SCALE && M.fromBufferAttribute(o.SCALE, w), A.setMatrixAt(w, T.compose(m, R, M));
         let x = null;
         for (const w in o)
           if (w === "_COLOR_0") {
@@ -669,7 +669,7 @@ class Ht {
           } else if (w !== "TRANSLATION" && w !== "ROTATION" && w !== "SCALE") {
             if (x === null) {
               const E = A.geometry;
-              x = new _e(), x.name = E.name;
+              x = new Me(), x.name = E.name;
               for (const S in E.attributes) x.setAttribute(S, E.attributes[S]);
               for (const S in E.morphAttributes) x.morphAttributes[S] = E.morphAttributes[S];
               E.index !== null && x.setIndex(E.index), x.morphTargetsRelative = E.morphTargetsRelative;
@@ -789,10 +789,10 @@ class Ie extends lt {
     return t;
   }
   interpolate_(e, t, s, n) {
-    const i = this.resultBuffer, r = this.sampleValues, a = this.valueSize, o = a * 2, c = a * 3, u = n - t, l = (s - t) / u, f = l * l, h = f * l, p = e * c, T = p - c, m = -2 * h + 3 * f, R = h - f, _ = 1 - m, A = R - f + l;
+    const i = this.resultBuffer, r = this.sampleValues, a = this.valueSize, o = a * 2, c = a * 3, u = n - t, l = (s - t) / u, f = l * l, h = f * l, p = e * c, T = p - c, m = -2 * h + 3 * f, R = h - f, M = 1 - m, A = R - f + l;
     for (let x = 0; x !== a; x++) {
       const w = r[T + x + a], L = r[T + x + o] * u, E = r[p + x + a], S = r[p + x] * u;
-      i[x] = _ * w + A * L + m * E + R * S;
+      i[x] = M * w + A * L + m * E + R * S;
     }
     return i;
   }
@@ -825,7 +825,7 @@ const y = {
   9984: je,
   9985: Ke,
   9986: Be,
-  9987: Me
+  9987: _e
 }, me = {
   33071: Xe,
   33648: Ve,
@@ -1220,13 +1220,13 @@ class Jt {
       const a = r[0], o = J[n.type], c = U[n.componentType], u = c.BYTES_PER_ELEMENT, l = u * o, f = n.byteOffset || 0, h = n.bufferView !== void 0 ? s.bufferViews[n.bufferView].byteStride : void 0, p = n.normalized === !0;
       let T, m;
       if (h && h !== l) {
-        const R = Math.floor(f / h), _ = "InterleavedBuffer:" + n.bufferView + ":" + n.componentType + ":" + R + ":" + n.count;
-        let A = t.cache.get(_);
-        A || (T = new c(a, R * h, n.count * h / u), A = new Ge(T, h / u), t.cache.add(_, A)), m = new ct(A, o, f % h / u, p);
+        const R = Math.floor(f / h), M = "InterleavedBuffer:" + n.bufferView + ":" + n.componentType + ":" + R + ":" + n.count;
+        let A = t.cache.get(M);
+        A || (T = new c(a, R * h, n.count * h / u), A = new Ge(T, h / u), t.cache.add(M, A)), m = new ct(A, o, f % h / u, p);
       } else
         a === null ? T = new c(n.count * o) : T = new c(a, f, n.count * o), m = new W(T, o, p);
       if (n.sparse !== void 0) {
-        const R = J.SCALAR, _ = U[n.sparse.indices.componentType], A = n.sparse.indices.byteOffset || 0, x = n.sparse.values.byteOffset || 0, w = new _(r[1], A, n.sparse.count * R), L = new c(r[2], x, n.sparse.count * o);
+        const R = J.SCALAR, M = U[n.sparse.indices.componentType], A = n.sparse.indices.byteOffset || 0, x = n.sparse.values.byteOffset || 0, w = new M(r[1], A, n.sparse.count * R), L = new c(r[2], x, n.sparse.count * o);
         a !== null && (m = new W(m.array.slice(), m.itemSize, m.normalized)), m.normalized = !1;
         for (let E = 0, S = w.length; E < S; E++) {
           const H = w[E];
@@ -1260,7 +1260,7 @@ class Jt {
     const c = this.loadImageSource(t, s).then(function(u) {
       u.flipY = !1, u.name = r.name || a.name || "", u.name === "" && typeof a.uri == "string" && a.uri.startsWith("data:image/") === !1 && (u.name = a.uri);
       const f = (i.samplers || {})[r.sampler] || {};
-      return u.magFilter = pe[f.magFilter] || ee, u.minFilter = pe[f.minFilter] || Me, u.wrapS = me[f.wrapS] || te, u.wrapT = me[f.wrapT] || te, u.generateMipmaps = !u.isCompressedTexture && u.minFilter !== Le && u.minFilter !== ee, n.associations.set(u, { textures: e }), u;
+      return u.magFilter = pe[f.magFilter] || ee, u.minFilter = pe[f.minFilter] || _e, u.wrapS = me[f.wrapS] || te, u.wrapT = me[f.wrapT] || te, u.generateMipmaps = !u.isCompressedTexture && u.minFilter !== Le && u.minFilter !== ee, n.associations.set(u, { textures: e }), u;
     }).catch(function() {
       return null;
     });
@@ -1428,7 +1428,7 @@ class Jt {
         r.push(l.promise);
       else {
         let f;
-        c.extensions && c.extensions[g.KHR_DRACO_MESH_COMPRESSION] ? f = i(c) : f = ge(new _e(), c, t), c.mode === y.TRIANGLE_STRIP ? f = f.then((h) => de(h, xe)) : c.mode === y.TRIANGLE_FAN && (f = f.then((h) => de(h, Z))), n[u] = { primitive: c, promise: f }, r.push(f);
+        c.extensions && c.extensions[g.KHR_DRACO_MESH_COMPRESSION] ? f = i(c) : f = ge(new Me(), c, t), c.mode === y.TRIANGLE_STRIP ? f = f.then((h) => de(h, xe)) : c.mode === y.TRIANGLE_FAN && (f = f.then((h) => de(h, Z))), n[u] = { primitive: c, promise: f }, r.push(f);
       }
     }
     return Promise.all(r);
@@ -1451,18 +1451,18 @@ class Jt {
       for (let h = 0, p = u.length; h < p; h++) {
         const T = u[h], m = r[h];
         let R;
-        const _ = c[h];
+        const M = c[h];
         if (m.mode === y.TRIANGLES || m.mode === y.TRIANGLE_STRIP || m.mode === y.TRIANGLE_FAN || m.mode === void 0) {
           const A = i.isSkinnedMesh === !0, x = T.hasAttribute("skinIndex") && T.hasAttribute("skinWeight");
-          A && x === !1 && console.warn("THREE.GLTFLoader: Missing skinIndex or skinWeight attributes. Skinning disabled."), R = A && x ? new Je(T, _) : new N(T, _), R.isSkinnedMesh === !0 && R.normalizeSkinWeights();
+          A && x === !1 && console.warn("THREE.GLTFLoader: Missing skinIndex or skinWeight attributes. Skinning disabled."), R = A && x ? new Je(T, M) : new N(T, M), R.isSkinnedMesh === !0 && R.normalizeSkinWeights();
         } else if (m.mode === y.LINES)
-          R = new Qe(T, _);
+          R = new Qe(T, M);
         else if (m.mode === y.LINE_STRIP)
-          R = new $e(T, _);
+          R = new $e(T, M);
         else if (m.mode === y.LINE_LOOP)
-          R = new Ze(T, _);
+          R = new Ze(T, M);
         else if (m.mode === y.POINTS)
-          R = new et(T, _);
+          R = new et(T, M);
         else
           throw new Error("THREE.GLTFLoader: Primitive mode unsupported: " + m.mode);
         Object.keys(R.geometry.morphAttributes).length > 0 && zt(R, i), R.name = t.createUniqueName(i.name || "mesh_" + e), b(R, i), m.extensions && F(n, R, m), t.assignFinalMaterial(R), l.push(R);
@@ -1532,8 +1532,8 @@ class Jt {
   loadAnimation(e) {
     const t = this.json, s = this, n = t.animations[e], i = n.name ? n.name : "animation_" + e, r = [], a = [], o = [], c = [], u = [];
     for (let l = 0, f = n.channels.length; l < f; l++) {
-      const h = n.channels[l], p = n.samplers[h.sampler], T = h.target, m = T.node, R = n.parameters !== void 0 ? n.parameters[p.input] : p.input, _ = n.parameters !== void 0 ? n.parameters[p.output] : p.output;
-      T.node !== void 0 && (r.push(this.getDependency("node", m)), a.push(this.getDependency("accessor", R)), o.push(this.getDependency("accessor", _)), c.push(p), u.push(T));
+      const h = n.channels[l], p = n.samplers[h.sampler], T = h.target, m = T.node, R = n.parameters !== void 0 ? n.parameters[p.input] : p.input, M = n.parameters !== void 0 ? n.parameters[p.output] : p.output;
+      T.node !== void 0 && (r.push(this.getDependency("node", m)), a.push(this.getDependency("accessor", R)), o.push(this.getDependency("accessor", M)), c.push(p), u.push(T));
     }
     return Promise.all([
       Promise.all(r),
@@ -1552,8 +1552,8 @@ class Jt {
           for (let q = 0; q < z.length; q++)
             R.push(z[q]);
       }
-      const _ = new rt(i, void 0, R);
-      return b(_, n), _;
+      const M = new rt(i, void 0, R);
+      return b(M, n), M;
     });
   }
   createNodeMesh(e) {
@@ -1853,7 +1853,7 @@ function an(d) {
     const s = t.fromScene(e, 0.04, 0.1, 100, { size: 64 });
     return d.toneMapping = mt, d.toneMappingExposure = 1, { texture: s.texture, dispose: () => s.dispose() };
   } finally {
-    t.dispose(), e.dispose();
+    t.dispose(), e.traverse((s) => s.isInstancedMesh && s.dispose()), e.dispose();
   }
 }
 export {
