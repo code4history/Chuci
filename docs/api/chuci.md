@@ -244,8 +244,10 @@ single `cc-viewer` for direct control.
   model, or Gaussian slide is first opened or needs an automatic thumbnail. Panorama
   viewing requires WebGL 2. three.js and Spark are no longer listed in `dependencies`.
 - **Loading the chunks.** The chunks are found by relative `import()` paths, so Vite,
-  webpack, esbuild, and a `<script type="module">` that loads `dist/chuci.js`
-  resolve them with no setting; nothing is fetched from another origin. A slide
+  esbuild, and a `<script type="module">` that loads `dist/chuci.js` resolve them
+  with no setting; nothing is fetched from another origin. webpack splits the chunks
+  again its own way, and, as for any chunk it splits, its `output.publicPath` must be
+  set (not `auto`) when the bundle is loaded as a module script. A slide
   that is closed or left before its chunk arrives draws nothing. If a chunk cannot be fetched
   (offline, a missing file), the viewer shows "Failed to load the panorama
   renderer" (or "3D model renderer", "Gaussian splat renderer") with the reason, `generateThumbnail`

@@ -150,8 +150,10 @@ Swiper.js・viewer.js・gsplat・A-Frame は使用しません。ESM ビルド�
 ファイルは約 0.09 MB（gzip で 26 kB）です（以前は 1.1 MB、gzip で 240 kB）。
 Spark はさらに別のチャンクで、Gaussian のスライドのときだけ取得します。配布時は
 `dist/` 内のすべてのファイルを一緒に配置してください。チャンクは相対パスの
-`import()` で見つけるので、束ね（バンドラ）や `<script type="module">` で
-`dist/chuci.js` を読む場合も、設定なしで解決します。チャンクを取得できないとき
+`import()` で見つけるので、Vite・esbuild や、`<script type="module">` で
+`dist/chuci.js` を読む場合は、設定なしで解決します（webpack はチャンクを自分の
+方式で分け直すので、束ねたものをモジュールのスクリプトで読むときは、ほかの分割
+チャンクと同じく `output.publicPath` の指定が要ります）。チャンクを取得できないとき
 （オフライン・ファイルの欠落）は、ビューアに「Failed to load the ... renderer」と
 理由を出し、次にそのスライドを開くときに取得し直します。UMD・CDN ビルドは
 three.js と Spark を 1 ファイルに内包し、ほかのファイルを読み込みません。

@@ -153,9 +153,10 @@ slide of one of those types is opened or needs a thumbnail. A page that shows on
 images, video, and YouTube fetches none of them: the files it loads are about
 0.09 MB (26 kB gzipped), down from 1.1 MB (240 kB gzipped). Spark is a further
 chunk, fetched only for Gaussian slides. Keep all files from `dist/` together
-when deploying; the chunks are found by relative `import()` paths, so a bundler
-or a `<script type="module">` that loads `dist/chuci.js` resolves them without
-any setting. If a chunk cannot be fetched (offline, or a missing file), the viewer
+when deploying; the chunks are found by relative `import()` paths, so Vite,
+esbuild, or a `<script type="module">` that loads `dist/chuci.js` resolves them
+without any setting (webpack splits them again its own way and needs
+`output.publicPath` set, as for any split chunk, when its bundle is a module script). If a chunk cannot be fetched (offline, or a missing file), the viewer
 shows "Failed to load the ... renderer" with the reason, and the next time the
 slide is opened the chunk is fetched again. The UMD/CDN build contains
 three.js and Spark in one file and loads no other file.

@@ -237,8 +237,10 @@ document.addEventListener('cc-viewer-index-change', (event) => {
   または自動サムネイルが要るときに取得します。パノラマの表示には WebGL 2 が要ります。
   three.js と Spark は `dependencies` に載せていません。
 - **チャンクの読み込み。** チャンクは相対パスの `import()` で見つけるので、Vite・
-  webpack・esbuild も、`dist/chuci.js` を読む `<script type="module">` も、設定なしで
-  解決します。ほかのオリジンからは何も取得しません。チャンクが届く前に閉じた・
+  esbuild も、`dist/chuci.js` を読む `<script type="module">` も、設定なしで解決
+  します。ほかのオリジンからは何も取得しません。webpack はチャンクを自分の方式で
+  分け直すので、ほかの分割チャンクと同じく、束ねたものをモジュールのスクリプトで
+  読むときは `output.publicPath` を `auto` ではなく明示してください。チャンクが届く前に閉じた・
   別のスライドへ移ったスライドは、何も描きません。チャンクを取得できないとき
   （オフライン・ファイルの欠落）は、ビューアに「Failed to load the panorama
   renderer」（ほかに「3D model renderer」「Gaussian splat renderer」）と理由を出し、
