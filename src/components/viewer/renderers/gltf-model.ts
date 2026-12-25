@@ -149,6 +149,9 @@ export function createEnvironment(renderer: WebGLRenderer): GltfEnvironment {
     return { texture: target.texture, dispose: () => target.dispose() };
   } finally {
     generator.dispose();
+    // RoomEnvironment.dispose frees geometries and materials but not the instancing buffers.
+    room.traverse((node) => (node as { isInstancedMesh?: boolean; dispose?: () => void }).isInstancedMesh
+      && (node as { dispose: () => void }).dispose());
     room.dispose();
   }
 }
